@@ -19,34 +19,20 @@ import {
 } from '@/components/ui/select';
 import { apiRequest } from '@/lib/api-client';
 import { categoryLabel, formatDate } from '@/lib/format';
+import {
+  validateProduct,
+  type ProductFieldErrors,
+  type ProductFieldName,
+} from '@/lib/product-validation';
 import type { ApiError, Category, Product, Subcategory } from '@/lib/types';
 
-type FieldName = 'upcCode' | 'upcDescription' | 'categoryCode' | 'subCategoryCode';
-type FieldErrors = Partial<Record<FieldName, string>>;
+type FieldName = ProductFieldName;
+type FieldErrors = ProductFieldErrors;
 
 interface Props {
   categories: Category[];
   /** Present when editing. */
   product?: Product;
-}
-
-function validate(values: Record<FieldName, string>): FieldErrors {
-  const errors: FieldErrors = {};
-  if (!values.upcCode.trim()) {
-    errors.upcCode = 'El código UPC es obligatorio.';
-  } else if (!/^\d{12}$/.test(values.upcCode.trim())) {
-    errors.upcCode = 'El código UPC debe tener exactamente 12 dígitos.';
-  }
-  if (!values.categoryCode) {
-    errors.categoryCode = 'La categoría es obligatoria.';
-  }
-  if (!values.subCategoryCode) {
-    errors.subCategoryCode = 'La subcategoría es obligatoria.';
-  }
-  if (values.upcDescription.length > 255) {
-    errors.upcDescription = 'La descripción no puede superar 255 caracteres.';
-  }
-  return errors;
 }
 
 export function ProductForm({ categories, product }: Props) {
@@ -128,7 +114,7 @@ export function ProductForm({ categories, product }: Props) {
     event.preventDefault();
     setFormError(null);
     setDuplicateId(null);
-    const clientErrors = validate(values);
+    const clientErrors = validateProduct(values);
     setErrors(clientErrors);
     if (Object.keys(clientErrors).length > 0) {
       return;
