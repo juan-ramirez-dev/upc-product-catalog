@@ -6,26 +6,18 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseIntPipe,
   Patch,
   Post,
 } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { AppException } from '../../common/errors/app.exception';
 import type { AuthUser } from '../auth/auth-user';
 import { ProductInputDto } from './dto/product-input.dto';
+import { ProductIdPipe } from './product-id.pipe';
 import { ProductResponse } from './product.response';
 import { ProductsService } from './products.service';
 
-const ProductId = (): ParameterDecorator =>
-  Param(
-    'id',
-    new ParseIntPipe({
-      exceptionFactory: () =>
-        new AppException('PRODUCT_NOT_FOUND', { internalDetail: 'Non-numeric id' }),
-    })
-  );
+const ProductId = (): ParameterDecorator => Param('id', ProductIdPipe);
 
 /** Reads are open to admin and manager; writes are admin-only (403 for manager). */
 @Controller('products')
