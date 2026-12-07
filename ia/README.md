@@ -103,6 +103,10 @@ La IA cometió errores que se detectaron probando, no leyendo:
   respondía 500; ahora responde 404 y tiene prueba.
 - Las imágenes y el CI usaban Node 20, que ya no tiene soporte; se pasaron a Node 22 LTS.
 - El valor de `MAIL_FROM` sin comillas rompía el `.env` al cargarlo desde la shell; se entrecomilló.
+- Al revisar qué quedaba con la lectura literal del PDF, encontró que una llamada como
+  `GET /auth/login?password=…` dejaba la contraseña en el log de errores (justo lo que evitamos al
+  pasar el login a POST). Ahora los logs reemplazan contraseñas y tokens por `[REDACTED]`, y esas
+  llamadas reciben un 405 que explica la ruta segura.
 
 ## Contenido de esta carpeta
 

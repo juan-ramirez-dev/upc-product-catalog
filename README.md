@@ -190,7 +190,7 @@ Donde la implementación se aparta del texto del PDF, el motivo está en
 
 | HU | Cómo verificarlo |
 |---|---|
-| E1 · Pruebas | `cd api && pnpm test` (Jest, 73 unitarias), `cd api && pnpm test:e2e` (22 de punta a punta contra PostgreSQL) y `cd web && pnpm test` (Vitest, 24) |
+| E1 · Pruebas | `cd api && pnpm test` (Jest, 81 unitarias), `cd api && pnpm test:e2e` (25 de punta a punta contra PostgreSQL) y `cd web && pnpm test` (Vitest, 24) |
 | E2 · Salud | `GET /health` → `{ status, api, database }`; es el healthcheck del servicio `api` en `docker-compose.yml` |
 | E3 · Selección dependiente | En el formulario y en los filtros, al cambiar la categoría se recargan las subcategorías y se limpia la anterior |
 
@@ -270,8 +270,8 @@ Body de crear y editar: `{ "upcCode", "upcDescription", "categoryCode", "subCate
 ## 9. Pruebas
 
 ```bash
-cd api && pnpm test       # Jest, 73 pruebas unitarias
-cd api && pnpm test:e2e   # Jest + supertest, 22 pruebas de punta a punta (necesita la base: docker compose up -d db)
+cd api && pnpm test       # Jest, 81 pruebas unitarias
+cd api && pnpm test:e2e   # Jest + supertest, 25 pruebas de punta a punta (necesita la base: docker compose up -d db)
 cd web && pnpm test       # Vitest, 24 pruebas
 ```
 
@@ -286,7 +286,8 @@ fuera de rango), 403 del manager en crear, editar y eliminar, 400 por campos obl
 subcategoría de otra categoría y por auditoría enviada desde el cliente, 409 por UPC repetido,
 crear, editar y borrado lógico (y reutilizar el UPC), advertencias solo para el admin, y la
 recuperación de contraseña completa (misma respuesta para cualquier correo, enfriamiento, solo se
-guarda el hash, enlace de un solo uso). También verifican que ninguna respuesta de error traiga más
+guarda el hash, enlace de un solo uso) y las respuestas a las llamadas escritas como en el PDF
+(405 y aviso del token en el body). También verifican que ninguna respuesta de error traiga más
 que `code`, `message`, `requestId`, `fields` y `data`.
 
 - **API:** campos obligatorios, UPC único (409), subcategoría que no pertenece a la categoría,
@@ -360,6 +361,19 @@ negocio en todo; los cambios técnicos de abajo corrigen requisitos que dejaban 
 que se contradecían entre sí. Se decidió **no** ofrecer rutas compatibles con el contrato literal
 (login por GET, secreto en un header, eliminar por GET): habrían reabierto las mismas
 vulnerabilidades. La sección 6 indica cómo verificar cada criterio con la API actual.
+
+Si alguien llama a la API como dice el PDF, recibe una respuesta que explica qué usar, sin ejecutar
+la acción:
+
+| Llamada del PDF | Respuesta |
+|---|---|
+| `GET /auth/login?username=…&password=…` | 405, `Allow: POST` y "Para iniciar sesión usa POST /auth/login con el usuario y la contraseña en el body…". No lee las credenciales |
+| `GET /products/:id/delete` | 405, `Allow: DELETE` y "Para eliminar un producto usa DELETE /products/:id…". No elimina nada |
+| Crear, editar o eliminar con el token en el body | 401 "Envía el token en el header Authorization: Bearer <token>, no en el body…" |
+| Header `X-Jwt-Secret` | Se ignora: la API firma y valida solo con su propio secreto |
+
+Los logs nunca guardan contraseñas ni tokens: si llegan en la URL o en un body inválido, se
+reemplazan por `[REDACTED]` antes de escribir en `api/logs/app.log`.
 
 ### Seguridad
 

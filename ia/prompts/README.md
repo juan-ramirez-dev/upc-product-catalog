@@ -161,3 +161,17 @@ había pruebas de punta a punta de la capa HTTP.]
 [Separó la configuración HTTP y la lógica de la carga para reutilizarlas, escribió 22 pruebas con
 supertest contra un PostgreSQL real (en una base aparte que se recrea en cada corrida) y las agregó
 al CI.]
+
+### 13. Lo que queda con la lectura literal
+
+> calificandolo de esta ultima manera se nos queda algo?
+
+[Explicó que casi todo lo que falta en la lectura literal es por decisión nuestra. Encontró un
+problema real: si alguien llamaba `GET /auth/login?password=…`, el filtro de errores guardaba la
+URL con la contraseña en el log.]
+
+> Sí, corrígelo
+
+[Borró contraseñas y tokens de los logs, agregó respuestas 405 que explican la ruta segura para
+las llamadas escritas como en el PDF y un aviso cuando el token llega en el body, con pruebas
+unitarias y de punta a punta.]
