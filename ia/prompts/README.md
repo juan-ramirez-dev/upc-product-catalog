@@ -148,3 +148,16 @@ seguro y documentar.]
 
 [Explicó que su plan era un comando para soporte y por qué. Me dio tres opciones y elegí la
 recuperación por correo. Después implementó el plan con un commit por mejora.]
+
+### 12. Recalificar
+
+> sube los cambios y recalifica la prueba
+
+[Los cambios ya estaban subidos. Recalificó entre 86 y 96 y señaló como hueco principal que no
+había pruebas de punta a punta de la capa HTTP.]
+
+> Sí, agrégalas
+
+[Separó la configuración HTTP y la lógica de la carga para reutilizarlas, escribió 22 pruebas con
+supertest contra un PostgreSQL real (en una base aparte que se recrea en cada corrida) y las agregó
+al CI.]

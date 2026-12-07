@@ -190,7 +190,7 @@ Donde la implementación se aparta del texto del PDF, el motivo está en
 
 | HU | Cómo verificarlo |
 |---|---|
-| E1 · Pruebas | `cd api && pnpm test` (Jest, 73 pruebas) y `cd web && pnpm test` (Vitest, 24 pruebas) |
+| E1 · Pruebas | `cd api && pnpm test` (Jest, 73 unitarias), `cd api && pnpm test:e2e` (22 de punta a punta contra PostgreSQL) y `cd web && pnpm test` (Vitest, 24) |
 | E2 · Salud | `GET /health` → `{ status, api, database }`; es el healthcheck del servicio `api` en `docker-compose.yml` |
 | E3 · Selección dependiente | En el formulario y en los filtros, al cambiar la categoría se recargan las subcategorías y se limpia la anterior |
 
@@ -270,9 +270,24 @@ Body de crear y editar: `{ "upcCode", "upcDescription", "categoryCode", "subCate
 ## 9. Pruebas
 
 ```bash
-cd api && pnpm test     # Jest, 73 pruebas
-cd web && pnpm test     # Vitest, 24 pruebas
+cd api && pnpm test       # Jest, 73 pruebas unitarias
+cd api && pnpm test:e2e   # Jest + supertest, 22 pruebas de punta a punta (necesita la base: docker compose up -d db)
+cd web && pnpm test       # Vitest, 24 pruebas
 ```
+
+Las pruebas **de punta a punta** levantan la aplicación real (guards, validación, filtro de errores,
+TypeORM) contra un PostgreSQL de verdad: crean una base aparte (`productos_upc_e2e`, que se borra y
+recrea en cada corrida, sin tocar los datos de desarrollo), corren las migraciones y la carga del CSV
+y recorren la API por HTTP. Solo se reemplaza el envío de correos, para capturar el enlace de
+recuperación. Cubren: la carga (113/6/1 y que repetirla no duplica), subcategorías y productos,
+login (HS256, mismo 401 para usuario inexistente y contraseña incorrecta), token ausente o
+falsificado (401), cabeceras de seguridad, listado y detalle con fechas ISO, 404 (incluido un id
+fuera de rango), 403 del manager en crear, editar y eliminar, 400 por campos obligatorios, por
+subcategoría de otra categoría y por auditoría enviada desde el cliente, 409 por UPC repetido,
+crear, editar y borrado lógico (y reutilizar el UPC), advertencias solo para el admin, y la
+recuperación de contraseña completa (misma respuesta para cualquier correo, enfriamiento, solo se
+guarda el hash, enlace de un solo uso). También verifican que ninguna respuesta de error traiga más
+que `code`, `message`, `requestId`, `fields` y `data`.
 
 - **API:** campos obligatorios, UPC único (409), subcategoría que no pertenece a la categoría,
   filtros, auditoría puesta por el servidor, borrado lógico, id fuera de rango (404), login (HS256,
@@ -288,7 +303,8 @@ cd web && pnpm test     # Vitest, 24 pruebas
 Dos workflows de GitHub Actions en `.github/workflows/`:
 
 **`ci.yml`**, en cada push y pull request: lint, typecheck, pruebas y build de la API y la web;
-migraciones y carga inicial (dos veces, para comprobar que no duplica) contra un PostgreSQL real;
+pruebas de punta a punta de la API, migraciones y carga inicial (dos veces, para comprobar que no
+duplica) contra un PostgreSQL real;
 build de las dos imágenes Docker; y una verificación de que la web no usa secretos ni `NEXT_PUBLIC_*`.
 
 **`deploy.yml`**, en cada push a una rama de ambiente:

@@ -27,7 +27,9 @@ La IA fue un par técnico, no un generador ciego. El orden fue deliberado:
    los dos roles, y el stack completo en Docker desde una base vacía.
 5. **Autoevaluar y mejorar.** Después de publicar le pedí que calificara la prueba con los criterios
    del PDF, siendo objetiva, y mejoramos cada punto débil con un commit por mejora
-   (`planes/05-autoevaluacion-y-mejoras.md`).
+   (`planes/05-autoevaluacion-y-mejoras.md`). En la recalificación, la IA señaló que todas las
+   pruebas eran unitarias; le pedí pruebas de punta a punta contra PostgreSQL, que ahora corren en
+   el CI.
 
 ## Qué acepté, qué modifiqué y qué descarté
 
