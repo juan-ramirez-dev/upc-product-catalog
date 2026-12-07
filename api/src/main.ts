@@ -8,6 +8,7 @@ import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
 import { validationExceptionFactory } from './common/errors/validation-exception.factory';
 import { FileLogger } from './common/logger/file.logger';
 import { AppConfig } from './config/configuration';
+import { isSwaggerEnabled, setupSwagger } from './swagger';
 
 async function bootstrap(): Promise<void> {
   const logger = new FileLogger(process.env.LOG_DIR ?? 'logs');
@@ -28,6 +29,9 @@ async function bootstrap(): Promise<void> {
   );
   app.useGlobalFilters(new AllExceptionsFilter());
   app.enableShutdownHooks();
+  if (isSwaggerEnabled()) {
+    setupSwagger(app);
+  }
 
   const port = config.get('port', { infer: true });
   await app.listen(port, '0.0.0.0');

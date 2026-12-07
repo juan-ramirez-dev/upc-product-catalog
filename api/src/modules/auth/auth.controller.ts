@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { RequestId } from '../../common/decorators/request-id.decorator';
@@ -13,6 +14,7 @@ export interface MessageResponse {
   message: string;
 }
 
+@ApiTags('Autenticación')
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -28,6 +30,7 @@ export class AuthController {
     return this.authService.login(dto.username, dto.password);
   }
 
+  @ApiBearerAuth()
   @Get('me')
   me(@CurrentUser() user: AuthUser): Promise<AuthUser> {
     return this.authService.me(user);

@@ -10,6 +10,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import type { AuthUser } from '../auth/auth-user';
@@ -22,6 +23,8 @@ import { ProductsService } from './products.service';
 const ProductId = (): ParameterDecorator => Param('id', ProductIdPipe);
 
 /** Reads are open to admin and manager; writes are admin-only (403 for manager). */
+@ApiTags('Productos')
+@ApiBearerAuth()
 @Controller('products')
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}

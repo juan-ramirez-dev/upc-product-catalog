@@ -1,4 +1,5 @@
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { DataSource } from 'typeorm';
 import { Public } from '../../common/decorators/public.decorator';
@@ -12,6 +13,7 @@ export interface HealthResponse {
 }
 
 /** Used by the docker-compose healthcheck and by load balancers. Returns 503 if the database is down. */
+@ApiTags('Salud')
 @Controller('health')
 export class HealthController {
   constructor(private readonly dataSource: DataSource) {}

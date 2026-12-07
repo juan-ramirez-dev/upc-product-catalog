@@ -16,6 +16,8 @@ x-api-env: &api-env
   SMTP_HOST: mail
   SMTP_PORT: "1025"
   MAIL_FROM: ${MAIL_FROM:-Catálogo UPC <no-reply@prueba.local>}
+  # Local evaluation stack: keep the interactive API docs at http://localhost:3000/docs
+  SWAGGER_ENABLED: "true"
   TZ: UTC
 
 services:

@@ -1,4 +1,5 @@
 import { Controller, Get, Param } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CatalogService, CategoryResponse } from '../catalog/catalog.service';
 import { ProductResponse } from './product.response';
 import { ProductsService } from './products.service';
@@ -13,6 +14,8 @@ export interface SubcategoryProductsResponse {
  * HU-01 #1: from a subcategory, all its products and the category it belongs to.
  * Lives in the products module so the catalog module does not depend on products.
  */
+@ApiTags('Catálogo')
+@ApiBearerAuth()
 @Controller('subcategories')
 export class SubcategoriesController {
   constructor(
