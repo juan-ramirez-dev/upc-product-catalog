@@ -100,6 +100,24 @@ export function ProductForm({ categories, product }: Props) {
     }
   }
 
+  /**
+   * HU-02 #5: warn about a repeated UPC as soon as the field is complete, before sending the form.
+   * It asks the API for that one code (no need to download the whole catalog). The API still
+   * answers 409 on save, which is the real guarantee.
+   */
+  async function checkUpcAvailability(): Promise<void> {
+    const upcCode = values.upcCode.trim();
+    if (!/^\d{12}$/.test(upcCode) || upcCode === product?.upcCode) {
+      return;
+    }
+    const result = await apiRequest<Product[]>(`/products?upcCode=${upcCode}`);
+    const existing = result.ok ? result.data.find((p) => p.id !== product?.id) : undefined;
+    if (existing) {
+      setDuplicateId(existing.id);
+      setErrors((current) => ({ ...current, upcCode: 'Ya existe un producto con este código UPC.' }));
+    }
+  }
+
   function changeCategory(code: string): void {
     // Changing the category clears the previous subcategory.
     setValues((current) => ({ ...current, categoryCode: code, subCategoryCode: '' }));
@@ -188,6 +206,7 @@ export function ProductForm({ categories, product }: Props) {
               maxLength={12}
               value={values.upcCode}
               onChange={(e) => setField('upcCode', e.target.value.replace(/\D/g, ''))}
+              onBlur={() => void checkUpcAvailability()}
               aria-invalid={Boolean(errors.upcCode)}
               className="font-mono"
               placeholder="778100434956"
