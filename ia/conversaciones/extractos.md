@@ -1,7 +1,7 @@
 # Extractos de las respuestas de la IA
 
 Fragmentos relevantes de lo que respondió Claude durante la prueba, recortados y sin datos
-personales. Mis prompts completos están en `../prompts/README.md`.
+personales. Mis prompts, en versión estructurada, están en `../prompts/README.md`.
 
 ---
 

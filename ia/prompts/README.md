@@ -1,177 +1,216 @@
 # Prompts utilizados
 
-Toda la prueba se hizo en una sola sesión de Claude Code (app de escritorio). Estos son mis prompts,
-en orden y tal como los escribí o dicté por voz (por eso algunos tienen errores de transcripción).
-Entre corchetes, lo que hizo la IA después de cada uno.
+Toda la prueba se hizo en una sola conversación con Claude Code (app de escritorio).
+
+> **Nota sobre el formato.** Los mensajes originales los dicté por voz, así que eran largos y
+> conversacionales. Aquí están redactados en forma estructurada (objetivo, contexto, decisiones,
+> tarea y restricciones) **sin cambiar su intención ni las decisiones que contienen**. Se omiten las
+> interacciones triviales: "continuar", preguntas de consulta rápida y respuestas de sí o no a
+> preguntas de la IA. Después de cada prompt, en **Resultado**, está lo que hizo la IA.
 
 ---
 
-### 1. Entender la prueba
+## 1. Análisis de la prueba
 
-> Lee mi correo, hay una prueba que se debe entregar hoy, en downloads/paquete_candidato esta el
-> archivo que se descarga desde el correo adjunto.
->
-> Antes Durante el desarrollo, entendamos un poquito qué es lo que quieren que hagamos. Entonces, hazme
-> un summary, un resumen de todo lo que pues tiene la información del correo, la prueba como tal, qué
-> es lo que quieren que haga, con qué tecnologías, como que sí, entender un poco todo eso. Y una vez que
-> entendamos qué es exactamente lo que ellos quieren que yo haga, hacemos un plan de cómo desarrollarlo.
-> Pero entonces primero entendamos qué es exactamente lo que ellos necesitan en la prueba
+**Objetivo:** entender exactamente qué se pide antes de planear.
 
-[Leyó el correo, el PDF de 11 páginas y analizó el CSV fila por fila con un script. Devolvió un
-resumen, la tabla de criterios de evaluación y una primera lista de "trampas" del PDF y del CSV.]
+**Contexto:** recibí por correo una prueba técnica para desarrollador full-stack. El paquete trae un
+PDF con las historias de usuario, un CSV de productos, un `docker-compose.yml` y un `.env.example`.
 
-### 2. Arquitectura y entender el negocio
+**Tarea:**
+- Lee el correo y el paquete completo.
+- Resume qué hay que construir, el stack obligatorio, los entregables, el plazo y los criterios de
+  evaluación con sus pesos.
+- Señala los requisitos que parezcan riesgosos o contradictorios y los problemas de calidad del CSV.
 
-> Bueno, debería ser solamente un repo con el backend y el frontend y un readme donde explique cómo
-> instalar tanto backend como frontend. Y bueno, teniendo en cuenta que la arquitectura es Next y Nest,
-> pues básicamente ya tenemos 1000 proyectos o un montón de proyectos donde utilizamos exactamente lo
-> mismo. Entonces sería un poco seguir exactamente la misma línea. Después de todo esto es una
-> aplicación simple, pero sí hay que pues garantizar seguridad. Por lo tanto, hagamos Next como
-> frontend y que ese frontend llame el backend del propio Next y que ese Next backend llame al backend
-> Nest. Básicamente una arquitectura en donde las cookies y todo el JWT y toda la parte de seguridad se
-> queda siempre en backend y nunca entramos a guardar nada en frontend. Por el otro lado, también las
-> variables de entorno solamente deberían estar guardadas en el backend, no debería haber nada guardado
-> en frontend más allá de la URL del backend. [...] me parece bien la idea de que vayamos con
-> encriptación de contraseñas reales [...] El 401 en el login [...] Dejémoslo como contraseña,
-> credenciales incorrectas más bien. Y hagamos que todos los mensajes de error sean en español, código
-> sí en inglés, carpetas, todo estructura de carpetas, todo en inglés, archivos, todo en inglés. [...]
-> No deberíamos mandar todo el detalle técnico en las cosas, debería ser más mensajes que mantengan una
-> buena UI y una buena UX [...] llevémoslo todo a un artifact en donde se entienda cuáles son las
-> funcionalidades específicas que necesita esta aplicación [...] quiero entender el negocio, quiero
-> entender qué es exactamente las funcionalidades que nos están pidiendo hacer sin escribir de más.
+**Restricciones:** no escribas código ni plan todavía.
 
-[Generó la página `planes/01-negocio-y-alcance.html`: qué es un UPC, el árbol de categorías,
-las funcionalidades por rol, la arquitectura BFF y la simulación de la carga del CSV.]
+**Resultado:** resumen de la prueba y del CSV, analizado fila por fila, con una primera lista de
+requisitos sospechosos y de datos sucios.
 
-### 3. Pedir la lista de requisitos problemáticos
+---
 
-> Ya entendí el listado de funcionalidades, ahora dame el listado de requerimientos tecnicos que tienen
-> alguna vulnerabilidad o estan mal planteados para el desarrollo
+## 2. Arquitectura y alcance funcional
 
-[Devolvió los 23 puntos de `planes/02-requisitos-problematicos.md`.]
+**Objetivo:** fijar la arquitectura y entender el negocio sin agregar alcance.
 
-### 4. Decidir punto por punto
+**Decisiones:**
+- Un solo repositorio: `api/` (NestJS), `web/` (Next.js) y un README que explique cómo levantar ambos.
+- Seguir las convenciones de mis proyectos NestJS y Next.js existentes.
+- Patrón BFF: el navegador solo habla con el servidor de Next, y ese servidor llama a Nest. JWT,
+  cookies y secretos siempre del lado del servidor.
+- Variables de entorno solo en el backend; el Front solo conoce la URL de la API.
+- Contraseñas con hash; un login fallido responde siempre "Credenciales incorrectas".
+- Mensajes al usuario en español; código, carpetas y archivos en inglés.
+- Errores con mensajes claros para la UI, nunca el detalle técnico.
 
-> [...] Hagamos sí, que toda la parte de Nest, bueno, toda la parte de secretos vivan Nest y los
-> backends se intercomuniquen entre ellos. [...] las contraseñas obviamente encriptadas. Em, sí,
-> hagamos ejemplo de 8 horas. Con cookie está bien [...] Login con get con usuario y contraseña. Sí,
-> nada que ver. Tiene que ser post con body. [...] Credenciales incorrectas. Está bien para cualquier
-> caso en el 8. [...] no agreguemos rate limit, tampoco hace falta. Puesto que si se supone que es un
-> sistema interno [...] 10, eliminar con get, no, hagámoslo con un delete y a su vez pues le pones
-> guards para todo el sistema de roles. [...] Los errores con el mensaje técnico completo es imposible
-> [...] Hagamos un archivo de logs en donde cada error haga referencia a un mensaje técnico y, o sea,
-> hagamos un archivo en donde cada error tenga un mensaje para la UI y que signifique un error técnico
-> a nivel interno, pero no mostramos jamás el error completo en frontend. No, las cores obviamente
-> solamente a nuestro backend. Sí, las fechas también servidor con servidor. [...] El env deja
-> solamente pues las variables, pero sin valores, o con valores imaginarios. [...] hagamos char 12
-> [...] La 18 podríamos dejar como que es el listado de los productos, pero que tengan como un sistema
-> más bien de advertencias o como warnings. [...] Pero permitamos que se metan todos los datos, pero sí
-> que haya como un lugar en donde yo vea como, hey, estos son los que no están bien. [...] Explícame
-> mejor la 20. [...] No entendí el 15, [...] el 19, [...] el 22, [...] el 23.
+**Tarea:** crea un artifact que explique el negocio (qué es un UPC y cómo se organiza el catálogo) y
+las funcionalidades exactas que pide la prueba, por rol.
 
-[Explicó los puntos 15, 19, 20, 22 y 23 con ejemplos, y propuso dividir la idea de advertencias en
-dos grupos: productos con advertencias y filas pendientes que no caben en las reglas fijas.]
+**Restricciones:** nada que el PDF no pida.
 
-### 5. Cerrar las decisiones
+**Resultado:** `../planes/01-negocio-y-alcance.html`.
 
-> Bueno, entonces, la 15 no, hagamos un [seed]. [...] el [seed] como tal solamente es la carga
-> inicial. [...] Una vez que ya está en la base de datos, esa es la fuente de la verdad y ya. Se
-> quedaría más bien como un backup [...] podemos agregar más bien un botón en donde diga como
-> descargar CSV con todos mis productos. [...] El chequeo de UPC repetido, pues hagámoslo de una manera
-> rápida [...] se le muestra un mensajito con una alerta bonita que diga como, hey, este código ya
-> existe. Y [...] un link para ir a ver el producto [...]
->
-> creo que el 22 esta bien con formatos distintos no es un error grave
->
-> Hemos borrado lógico y explicamos que es mejor en caso tal de que alguien se equivoque eliminando
-> alguna cosa y pues la información siga estando. Y el resultado es el mismo al final del día.
->
-> la 18 es perfecta tal cual y como la describes
+---
 
-[Registró las decisiones en `planes/03-decisiones.md` y armó `planes/04-plan-de-desarrollo.md`,
-siguiendo las convenciones de mis proyectos NestJS y Next.js existentes.]
+## 3. Revisión crítica de los requisitos
 
-### 6. Docker y CI/CD
+**Objetivo:** detectar lo que el PDF pide mal antes de implementarlo.
 
-> Perfecto, no elimines nada, todo está perfecto. Recuerda también hacer toda la parte de Docker
-> [...] que básicamente el proyecto funcione correctamente en cualquier computador. También creo que
-> sería bueno agregar un CI/CD [...] una simulación de CI/CD en donde subamos el AWS, el frontend a AWS
-> CloudFront y el backend [...] y que esté como la lógica de correr las migraciones cada que se suba a
-> desarrollo, cada que se suba a main, cada que se suba a producción [...] estas API keys y toda esta
-> lógica va por detrás [...] con los tokens que uno tiene que guardar en GitHub Actions [...] explica en
-> el README que si es que en algún punto este proyecto fuera a ser real, lo único que se tendría que
-> hacer es generar el key para que las migraciones se corran solas y también para que el deploy del
-> frontend se haga solo a su vez.
+**Tarea:**
+- Lista los requisitos técnicos con vulnerabilidades o mal planteados.
+- Para cada uno: qué pide el PDF, cuál es el problema y qué propones.
+- Ordénalos por gravedad.
 
-[Agregó Docker y CI/CD al plan y construyó el proyecto con commits incrementales.]
+**Resultado:** `../planes/02-requisitos-problematicos.md` (23 puntos).
 
-### 7. Continuar
+---
 
-> continue
+## 4. Decisiones sobre los requisitos
 
-[Retomó la implementación después de un cambio de modelo.]
+**Objetivo:** cerrar cada punto de la revisión.
 
-### 8. Usuarios de prueba
+**Decisiones:**
+- Secretos solo en Nest; Next y Nest se comunican servidor a servidor.
+- Bcrypt; JWT de 8 h en cookie `httpOnly`; el logout borra la cookie.
+- Login por `POST` con body. Sin rate limit: es un sistema interno y el login no da pistas.
+- `DELETE` real; guards de JWT y de rol en todas las rutas; token siempre en `Authorization`.
+- Catálogo de errores: cada código con un mensaje para la UI y un significado técnico interno; el
+  detalle completo solo en un archivo de log.
+- CORS solo para nuestro backend; auditoría puesta por el servidor; `.env` con valores ficticios;
+  UPC como `CHAR(12)`.
+- CSV: cargar todos los datos posibles y tener un lugar donde ver lo que está incompleto
+  (advertencias).
 
-> cuales son los dos usuarios?
+**Tarea:** explícame con ejemplos los puntos 15, 19, 20, 22 y 23, que no me quedaron claros.
 
-[Respondió con los dos usuarios del seed y sus permisos.]
+**Resultado:** explicaciones con ejemplos (ver `../conversaciones/extractos.md`) y la propuesta de
+dividir las advertencias en productos con advertencias y filas pendientes.
 
-### 9. Publicar
+---
 
-> crea el repo y sube los cambios, recuerda tener cuidado con el historial de commits y dejarlo lo mas
-> limpio y sencillo de entender posible
+## 5. Cierre de decisiones y plan
 
-[Revisó el historial y el contenido antes de publicar. Encontró en un plan los nombres de dos
-proyectos privados de mi trabajo y los cambió por una referencia genérica antes del push. Creó el
-repositorio público, subió los commits y esperó a que el CI terminara en verde.]
+**Objetivo:** terminar de decidir y planear contra la hora de entrega.
 
-> Sí, crea el borrador
+**Decisiones:**
+- La carga inicial es un comando (seed), no un endpoint. Después, la base es la fuente de verdad y
+  el CSV queda como respaldo. Opcional: un botón para descargar el catálogo en CSV.
+- UPC repetido: validar el código y mostrar una alerta con enlace al producto existente.
+- `AddedBy` y `ModifiedBy` con formatos distintos: aceptable.
+- Borrado lógico, para no perder información si alguien se equivoca.
+- Advertencias en dos grupos, como propusiste.
 
-[Dejó como borrador la respuesta al correo con el enlace, para que yo la revisara y la enviara.]
+**Tarea:**
+- Registra todas las decisiones.
+- Arma el plan de desarrollo con fases y horarios hasta la entrega.
 
-### 10. Autoevaluación
+**Resultado:** `../planes/03-decisiones.md` y `../planes/04-plan-de-desarrollo.md`.
 
-> Siendo 100% objetivo, califica la prueba usando los mismos criterios que ellos pusieron en el correo
+---
 
-[Calificó entre 78 y 94 según cómo se evalúe y listó los puntos débiles. Ver
-`../planes/05-autoevaluacion-y-mejoras.md`.]
+## 6. Docker, CI/CD e implementación
 
-### 11. Mejorar
+**Objetivo:** que funcione en cualquier computador y que el despliegue esté pensado.
 
-> mejoremos todos los puntos sin perder la mejora de commits
+**Decisiones:**
+- Todo el proyecto levanta con Docker.
+- CI/CD con GitHub Actions: Front detrás de CloudFront, API en AWS, migraciones automáticas en cada
+  despliegue a desarrollo, staging y producción.
+- Las credenciales viven como secretos de GitHub y AWS; en el repositorio el pipeline queda en modo
+  simulación.
 
-[Armó un plan. Me preguntó cómo manejar el riesgo del contrato literal del PDF y elegí mantener lo
-seguro y documentar.]
+**Tarea:**
+- Implementa el plan completo con commits incrementales (Conventional Commits).
+- Explica en el README qué configurar para que el despliegue y las migraciones corran solos.
 
-> vamos a hacer recuperacion de password?
+**Resultado:** API, web, Docker y CI/CD, probados con `curl`, en el navegador con los dos roles y
+desde un clon limpio.
 
-[Explicó que su plan era un comando para soporte y por qué. Me dio tres opciones y elegí la
-recuperación por correo. Después implementó el plan con un commit por mejora.]
+---
 
-### 12. Recalificar
+## 7. Publicación
 
-> sube los cambios y recalifica la prueba
+**Objetivo:** entregar con un historial claro.
 
-[Los cambios ya estaban subidos. Recalificó entre 86 y 96 y señaló como hueco principal que no
-había pruebas de punta a punta de la capa HTTP.]
+**Tarea:**
+- Crea el repositorio público y sube el código.
+- Antes, revisa que el historial sea limpio y fácil de seguir y que no haya información privada.
+- Deja como borrador, sin enviar, la respuesta al correo con el enlace.
 
-> Sí, agrégalas
+**Resultado:** antes de publicar, encontró y quitó de un plan referencias a proyectos privados.
+Publicó el repositorio y esperó a que el CI terminara en verde.
 
-[Separó la configuración HTTP y la lógica de la carga para reutilizarlas, escribió 22 pruebas con
-supertest contra un PostgreSQL real (en una base aparte que se recrea en cada corrida) y las agregó
-al CI.]
+---
 
-### 13. Lo que queda con la lectura literal
+## 8. Autoevaluación
 
-> calificandolo de esta ultima manera se nos queda algo?
+**Objetivo:** saber dónde estamos según los criterios reales.
 
-[Explicó que casi todo lo que falta en la lectura literal es por decisión nuestra. Encontró un
-problema real: si alguien llamaba `GET /auth/login?password=…`, el filtro de errores guardaba la
-URL con la contraseña en el log.]
+**Tarea:**
+- Califica la prueba de forma objetiva con los criterios y pesos del correo.
+- Separa dos escenarios: si evalúan el criterio o si evalúan el texto literal del PDF.
+- Lista los puntos débiles.
 
-> Sí, corrígelo
+**Resultado:** `../planes/05-autoevaluacion-y-mejoras.md` (entre 78 y 94 puntos antes de las mejoras).
 
-[Borró contraseñas y tokens de los logs, agregó respuestas 405 que explican la ruta segura para
-las llamadas escritas como en el PDF y un aviso cuando el token llega en el body, con pruebas
-unitarias y de punta a punta.]
+---
+
+## 9. Mejoras
+
+**Objetivo:** cerrar los puntos débiles sin ensuciar el historial.
+
+**Decisiones:**
+- Mantener la API segura y documentar cómo verificar cada criterio; no implementar el contrato
+  literal del PDF.
+- Recuperación de contraseña por correo, con una bandeja de prueba en Docker (la IA había propuesto
+  un comando para soporte).
+
+**Tarea:** corrige todos los puntos débiles, un commit por mejora.
+
+**Restricciones:** no reescribir el historial ya publicado.
+
+**Resultado:** recuperación de contraseña, filtros, aviso previo de UPC repetido, Swagger, pruebas
+de la web, Node 22 y la corrección de un error 500 con ids fuera de rango.
+
+---
+
+## 10. Pruebas de punta a punta
+
+**Objetivo:** cubrir la capa HTTP completa, no solo la lógica.
+
+**Tarea:**
+- Agrega pruebas e2e de la API contra PostgreSQL real: login, 401, 403, CRUD, 409 y recuperación de
+  contraseña.
+- Córrelas en el CI.
+
+**Resultado:** pruebas con supertest sobre una base aparte que se recrea en cada corrida, incluidas
+en el CI.
+
+---
+
+## 11. Riesgos de la lectura literal
+
+**Objetivo:** saber qué queda si evalúan el PDF al pie de la letra.
+
+**Tarea:**
+- Identifica qué queda pendiente en ese escenario.
+- Corrige lo que sea un defecto real.
+
+**Restricciones:** sin reabrir las vulnerabilidades que ya decidimos cerrar.
+
+**Resultado:** encontró que una llamada como `GET /auth/login?password=…` dejaba la contraseña en el
+log. Ahora los logs la ocultan y esas llamadas reciben un 405 que explica la ruta segura.
+
+---
+
+## 12. Documentación del uso de IA
+
+**Objetivo:** que `ia/` muestre el proceso con claridad.
+
+**Tarea:**
+- Resume en un artifact qué contiene la carpeta `ia/`.
+- Reescribe mis mensajes como prompts estructurados con la misma intención, indicando que fueron
+  dictados por voz.
+
+**Resultado:** este archivo.

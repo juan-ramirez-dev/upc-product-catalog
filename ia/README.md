@@ -113,7 +113,7 @@ La IA cometió errores que se detectaron probando, no leyendo:
 ```
 ia/
   README.md                              este resumen
-  prompts/README.md                      mis prompts, en orden, y qué hizo la IA con cada uno
+  prompts/README.md                      mis prompts en versión estructurada, en orden, y qué hizo la IA
   planes/01-negocio-y-alcance.html       explicación del negocio y del alcance (abrir en el navegador)
   planes/02-requisitos-problematicos.md  requisitos inseguros o contradictorios y hallazgos del CSV
   planes/03-decisiones.md                mi decisión sobre cada punto
