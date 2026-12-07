@@ -9,6 +9,7 @@ import {
 import { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { QueryFailedError } from 'typeorm';
+import { redactSecrets } from '../logger/redact';
 import { REQUEST_ID_HEADER } from '../middleware/request-id.middleware';
 import { AppException } from './app.exception';
 import { ERROR_CATALOG, ErrorCode } from './error-catalog';
@@ -48,12 +49,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
       code: appError.code,
       status: definition.status,
       method: req.method,
-      path: req.originalUrl,
+      // Never log credentials, even if a client sends them in the URL or a malformed body.
+      path: redactSecrets(req.originalUrl),
       userId: req.user?.id,
       internal: definition.internal,
-      detail: appError.details.internalDetail,
+      detail: redactSecrets(appError.details.internalDetail),
       fields: appError.details.fields,
-      stack: exception instanceof Error && status >= 500 ? exception.stack : undefined,
+      stack:
+        exception instanceof Error && status >= 500 ? redactSecrets(exception.stack) : undefined,
     };
     if (status >= 500) {
       this.logger.error(logEntry);
