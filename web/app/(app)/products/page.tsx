@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Download, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { ErrorState } from '@/components/error-state';
 import { ProductsTable } from '@/components/products-table';
@@ -20,14 +20,23 @@ export default async function ProductsPage() {
             {result.data ? `${result.data.length} productos en el catálogo.` : 'Catálogo de productos.'}
           </p>
         </div>
-        {isAdmin && (
-          <Button asChild>
-            <Link href="/products/new">
-              <Plus />
-              Nuevo producto
-            </Link>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            {/* Plain link: the browser downloads the file the Next server builds with the session. */}
+            <a href="/api/export/products.csv" download>
+              <Download />
+              Descargar CSV
+            </a>
           </Button>
-        )}
+          {isAdmin && (
+            <Button asChild>
+              <Link href="/products/new">
+                <Plus />
+                Nuevo producto
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
       {result.error ? (
         <ErrorState error={result.error} />
