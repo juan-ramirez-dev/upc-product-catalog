@@ -15,6 +15,6 @@ export function middleware(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  // Everything except the login page, the auth endpoints, the BFF proxy and static assets.
-  matcher: ['/((?!login|api/|_next/|favicon.ico).*)'],
+  // Everything except the public pages (login and password recovery), the BFF and static assets.
+  matcher: ['/((?!login|forgot-password|reset-password|api/|_next/|favicon.ico|robots.txt).*)'],
 };

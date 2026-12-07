@@ -1,6 +1,7 @@
 'use client';
 
 import { CircleAlert, Info, Loader2 } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -10,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiRequest } from '@/lib/api-client';
 
-export function LoginForm({ sessionExpired }: { sessionExpired: boolean }) {
+export function LoginForm({ notice }: { notice: string | null }) {
   const router = useRouter();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -42,10 +43,10 @@ export function LoginForm({ sessionExpired }: { sessionExpired: boolean }) {
     <Card>
       <CardContent>
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
-          {sessionExpired && !error && (
+          {notice && !error && (
             <Alert>
               <Info />
-              <AlertDescription>Tu sesión terminó. Inicia sesión de nuevo.</AlertDescription>
+              <AlertDescription>{notice}</AlertDescription>
             </Alert>
           )}
           {error && (
@@ -67,7 +68,15 @@ export function LoginForm({ sessionExpired }: { sessionExpired: boolean }) {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Contraseña</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="password">Contraseña</Label>
+              <Link
+                href="/forgot-password"
+                className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                ¿Olvidaste tu contraseña?
+              </Link>
+            </div>
             <Input
               id="password"
               type="password"
