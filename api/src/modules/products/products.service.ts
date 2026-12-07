@@ -53,7 +53,12 @@ export class ProductsService {
       updatedDate: now,
       addedBy: user.email,
       modifiedBy: user.email,
-      warnings: computeWarnings({ upcCode: dto.upcCode, upcDescription, dateAdded: now, updatedDate: now }),
+      warnings: computeWarnings({
+        upcCode: dto.upcCode,
+        upcDescription,
+        dateAdded: now,
+        updatedDate: now,
+      }),
     });
     const saved = await this.products.save(product);
     return this.findOne(saved.id);

@@ -2,7 +2,8 @@ import { hasValidUpcCheckDigit } from '../../common/utils/upc';
 
 export const PRODUCT_WARNING_MESSAGES = {
   MISSING_DESCRIPTION: 'El producto no tiene descripción.',
-  INVALID_CHECK_DIGIT: 'El dígito verificador del UPC no es válido. Revisa que el código esté bien escrito.',
+  INVALID_CHECK_DIGIT:
+    'El dígito verificador del UPC no es válido. Revisa que el código esté bien escrito.',
   CATEGORY_INFERRED:
     'En el CSV la categoría estaba vacía o no correspondía a la subcategoría. Se asignó la categoría de la subcategoría.',
   MISSING_DATE_ADDED: 'La fecha de alta no existe o no era una fecha válida en el CSV.',

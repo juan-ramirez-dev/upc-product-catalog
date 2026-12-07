@@ -22,7 +22,8 @@ const ProductId = (): ParameterDecorator =>
   Param(
     'id',
     new ParseIntPipe({
-      exceptionFactory: () => new AppException('PRODUCT_NOT_FOUND', { internalDetail: 'Non-numeric id' }),
+      exceptionFactory: () =>
+        new AppException('PRODUCT_NOT_FOUND', { internalDetail: 'Non-numeric id' }),
     })
   );
 

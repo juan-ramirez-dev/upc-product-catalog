@@ -42,7 +42,10 @@ export class CatalogService {
   }
 
   /** Returns the subcategory only if it exists and belongs to the given category. */
-  findSubcategoryInCategory(categoryCode: string, subcategoryCode: string): Promise<Subcategory | null> {
+  findSubcategoryInCategory(
+    categoryCode: string,
+    subcategoryCode: string
+  ): Promise<Subcategory | null> {
     return this.subcategories.findOne({
       where: { code: subcategoryCode, category: { code: categoryCode } },
       relations: { category: true },

@@ -94,8 +94,17 @@ export const classifyCsvRows = (records: string[][]): ClassifiedCsv => {
     }
     seenRows.add(key);
 
-    const [id, description, upcCode, rawCategory, rawSubcategory, added, updated, addedBy, modifiedBy] =
-      cells;
+    const [
+      id,
+      description,
+      upcCode,
+      rawCategory,
+      rawSubcategory,
+      added,
+      updated,
+      addedBy,
+      modifiedBy,
+    ] = cells;
     const categoryCode = rawCategory.toUpperCase();
     const subcategoryCode = rawSubcategory.toUpperCase();
     const sourceId = /^\d+$/.test(id) ? Number(id) : null;
@@ -113,18 +122,25 @@ export const classifyCsvRows = (records: string[][]): ClassifiedCsv => {
       return;
     }
     if (subcategoryCode === '') {
-      issue('MISSING_SUBCATEGORY', 'La fila no tiene subcategoría y todo producto debe pertenecer a una.');
+      issue(
+        'MISSING_SUBCATEGORY',
+        'La fila no tiene subcategoría y todo producto debe pertenecer a una.'
+      );
       return;
     }
     const subcategoryMatch = SUBCATEGORY_PATTERN.exec(subcategoryCode);
     if (!subcategoryMatch) {
-      issue('INVALID_SUBCATEGORY', `La subcategoría "${subcategoryCode}" no tiene el formato CATEGORIA-SUBCATEGORIA.`);
+      issue(
+        'INVALID_SUBCATEGORY',
+        `La subcategoría "${subcategoryCode}" no tiene el formato CATEGORIA-SUBCATEGORIA.`
+      );
       return;
     }
 
     // The subcategory code carries its category as prefix (LAC-YOG belongs to LAC).
     const inferredCategory = subcategoryMatch[1];
-    const extra: ProductWarningCode[] = categoryCode !== inferredCategory ? ['CATEGORY_INFERRED'] : [];
+    const extra: ProductWarningCode[] =
+      categoryCode !== inferredCategory ? ['CATEGORY_INFERRED'] : [];
     const dateAdded = parseIsoUtc(added);
     const updatedDate = parseIsoUtc(updated);
     const upcDescription = emptyToNull(description);

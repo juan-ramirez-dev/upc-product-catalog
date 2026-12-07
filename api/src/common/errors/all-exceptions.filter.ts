@@ -36,6 +36,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const res = http.getResponse<Response>();
     const appError = this.toAppException(exception);
     const definition = ERROR_CATALOG[appError.code];
+    const status: number = definition.status;
     // Body-parser errors happen before the request-id middleware runs.
     const requestId = req.requestId ?? randomUUID();
     if (!req.requestId) {
@@ -52,9 +53,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       internal: definition.internal,
       detail: appError.details.internalDetail,
       fields: appError.details.fields,
-      stack: exception instanceof Error && definition.status >= 500 ? exception.stack : undefined,
+      stack: exception instanceof Error && status >= 500 ? exception.stack : undefined,
     };
-    if (definition.status >= 500) {
+    if (status >= 500) {
       this.logger.error(logEntry);
     } else {
       this.logger.warn(logEntry);

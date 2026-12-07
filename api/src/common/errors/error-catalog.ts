@@ -55,7 +55,8 @@ export const ERROR_CATALOG = {
   },
   INTERNAL_ERROR: {
     status: HttpStatus.INTERNAL_SERVER_ERROR,
-    message: 'Ocurrió un error inesperado. Si persiste, comparte el código de soporte con el equipo técnico.',
+    message:
+      'Ocurrió un error inesperado. Si persiste, comparte el código de soporte con el equipo técnico.',
     internal: 'Unhandled exception. See the stack trace logged with the same requestId.',
   },
 } as const satisfies Record<string, ErrorDefinition>;

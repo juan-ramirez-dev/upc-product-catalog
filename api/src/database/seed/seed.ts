@@ -15,7 +15,11 @@ import { CATEGORY_NAMES, SUBCATEGORY_NAMES } from './catalog-names';
 const BCRYPT_ROUNDS = 10;
 
 const SEED_USERS: { email: string; password: string; role: UserRole }[] = [
-  { email: 'admin@prueba.local', password: process.env.SEED_ADMIN_PASSWORD ?? 'Admin123!', role: 'admin' },
+  {
+    email: 'admin@prueba.local',
+    password: process.env.SEED_ADMIN_PASSWORD ?? 'Admin123!',
+    role: 'admin',
+  },
   {
     email: 'manager@prueba.local',
     password: process.env.SEED_MANAGER_PASSWORD ?? 'Manager123!',
@@ -61,7 +65,10 @@ async function seed(manager: EntityManager, records: string[][]): Promise<SeedSu
       category = (await manager.findOneBy(Category, { code: row.categoryCode })) ?? undefined;
       if (!category) {
         category = await manager.save(
-          manager.create(Category, { code: row.categoryCode, name: CATEGORY_NAMES[row.categoryCode] ?? null })
+          manager.create(Category, {
+            code: row.categoryCode,
+            name: CATEGORY_NAMES[row.categoryCode] ?? null,
+          })
         );
         summary.categoriesCreated++;
       }
@@ -70,7 +77,8 @@ async function seed(manager: EntityManager, records: string[][]): Promise<SeedSu
 
     let subcategory = subcategories.get(row.subcategoryCode);
     if (!subcategory) {
-      subcategory = (await manager.findOneBy(Subcategory, { code: row.subcategoryCode })) ?? undefined;
+      subcategory =
+        (await manager.findOneBy(Subcategory, { code: row.subcategoryCode })) ?? undefined;
       if (!subcategory) {
         subcategory = await manager.save(
           manager.create(Subcategory, {
@@ -86,7 +94,10 @@ async function seed(manager: EntityManager, records: string[][]): Promise<SeedSu
 
     // Idempotent: a UPC already in the database (even soft-deleted) is never inserted again,
     // so re-running the load neither duplicates products nor brings back deleted ones.
-    const existing = await manager.findOne(Product, { where: { upcCode: row.upcCode }, withDeleted: true });
+    const existing = await manager.findOne(Product, {
+      where: { upcCode: row.upcCode },
+      withDeleted: true,
+    });
     if (existing) {
       summary.productsAlreadyPresent++;
       continue;
@@ -137,11 +148,11 @@ async function seed(manager: EntityManager, records: string[][]): Promise<SeedSu
 
 async function main(): Promise<void> {
   const path = csvPath();
-  const records = parse(readFileSync(path, 'utf8'), {
+  const records: string[][] = parse(readFileSync(path, 'utf8'), {
     bom: true,
     relax_column_count: true,
     skip_empty_lines: true,
-  }) as string[][];
+  });
 
   await dataSource.initialize();
   try {
@@ -156,11 +167,14 @@ async function main(): Promise<void> {
 
     console.log(`\nCarga inicial desde ${path} (${records.length - 1} filas)\n`);
     console.table({
-      'Categorías': { creadas: summary.categoriesCreated, total: totals.categories },
-      'Subcategorías': { creadas: summary.subcategoriesCreated, total: totals.subcategories },
-      'Productos': { creadas: summary.productsCreated, total: totals.products },
-      'Filas pendientes (no cargables)': { creadas: summary.issuesCreated, total: totals.pendingRows },
-      'Usuarios': { creadas: summary.usersCreated, total: totals.users },
+      Categorías: { creadas: summary.categoriesCreated, total: totals.categories },
+      Subcategorías: { creadas: summary.subcategoriesCreated, total: totals.subcategories },
+      Productos: { creadas: summary.productsCreated, total: totals.products },
+      'Filas pendientes (no cargables)': {
+        creadas: summary.issuesCreated,
+        total: totals.pendingRows,
+      },
+      Usuarios: { creadas: summary.usersCreated, total: totals.users },
     });
     console.log(`Productos con advertencias en esta carga: ${summary.productsWithWarnings}`);
     console.log(`Productos que ya existían (no se duplicaron): ${summary.productsAlreadyPresent}`);

@@ -40,7 +40,9 @@ export class AuthService {
   async me(authUser: AuthUser): Promise<AuthUser> {
     const user = await this.usersService.findById(authUser.id);
     if (!user) {
-      throw new AppException('AUTH_UNAUTHORIZED', { internalDetail: 'User in token no longer exists' });
+      throw new AppException('AUTH_UNAUTHORIZED', {
+        internalDetail: 'User in token no longer exists',
+      });
     }
     return { id: user.id, email: user.email, role: user.role };
   }
