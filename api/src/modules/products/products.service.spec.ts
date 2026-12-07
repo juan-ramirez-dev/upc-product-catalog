@@ -37,7 +37,6 @@ describe('ProductsService business rules', () => {
     create: jest.Mock;
     save: jest.Mock;
     update: jest.Mock;
-    softDelete: jest.Mock;
   };
   let catalog: jest.Mocked<Pick<CatalogService, 'findCategory' | 'findSubcategoryInCategory'>>;
   let service: ProductsService;
@@ -49,7 +48,6 @@ describe('ProductsService business rules', () => {
       create: jest.fn((data: Partial<Product>) => data),
       save: jest.fn((p: Partial<Product>) => Promise.resolve({ ...p, id: 99 })),
       update: jest.fn(),
-      softDelete: jest.fn(),
     };
     catalog = {
       findCategory: jest.fn().mockResolvedValue(category),
@@ -109,7 +107,10 @@ describe('ProductsService business rules', () => {
   it('deletes logically and records who deleted the product', async () => {
     products.findOne.mockResolvedValueOnce({ id: 5, subcategory });
     await service.remove(5, admin);
-    expect(products.update).toHaveBeenCalledWith(5, { deletedBy: 'admin@prueba.local' });
-    expect(products.softDelete).toHaveBeenCalledWith(5);
+    expect(products.update).toHaveBeenCalledTimes(1);
+    expect(products.update).toHaveBeenCalledWith(5, {
+      deletedAt: expect.any(Date) as Date,
+      deletedBy: 'admin@prueba.local',
+    });
   });
 });

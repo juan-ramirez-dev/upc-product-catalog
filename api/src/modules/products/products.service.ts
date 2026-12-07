@@ -83,11 +83,13 @@ export class ProductsService {
     return this.findOne(id);
   }
 
-  /** Soft delete: the row stays with deleted_at and deleted_by, and disappears from every query. */
+  /**
+   * Soft delete in a single UPDATE: the row stays with deleted_at and deleted_by, and disappears
+   * from every query. One statement, so both columns are always written together.
+   */
   async remove(id: number, user: AuthUser): Promise<void> {
     const product = await this.getOrFail(id);
-    await this.products.update(product.id, { deletedBy: user.email });
-    await this.products.softDelete(product.id);
+    await this.products.update(product.id, { deletedAt: new Date(), deletedBy: user.email });
   }
 
   private async getOrFail(id: number): Promise<Product> {
