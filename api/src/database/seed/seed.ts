@@ -1,4 +1,3 @@
-import * as bcrypt from 'bcryptjs';
 import { parse } from 'csv-parse/sync';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -8,11 +7,10 @@ import { Subcategory } from '../../modules/catalog/subcategory.entity';
 import { ImportIssue } from '../../modules/import/import-issue.entity';
 import { classifyCsvRows } from '../../modules/import/csv-row.classifier';
 import { Product } from '../../modules/products/product.entity';
+import { hashPassword } from '../../modules/users/password';
 import { User, UserRole } from '../../modules/users/user.entity';
 import dataSource from '../data-source';
 import { CATEGORY_NAMES, SUBCATEGORY_NAMES } from './catalog-names';
-
-const BCRYPT_ROUNDS = 10;
 
 const SEED_USERS: { email: string; password: string; role: UserRole }[] = [
   {
@@ -137,7 +135,7 @@ async function seed(manager: EntityManager, records: string[][]): Promise<SeedSu
       await manager.insert(User, {
         email: user.email,
         role: user.role,
-        passwordHash: await bcrypt.hash(user.password, BCRYPT_ROUNDS),
+        passwordHash: await hashPassword(user.password),
       });
       summary.usersCreated++;
     }

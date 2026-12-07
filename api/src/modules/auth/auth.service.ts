@@ -2,12 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { AppException } from '../../common/errors/app.exception';
+import { BCRYPT_ROUNDS } from '../users/password';
 import { UsersService } from '../users/users.service';
 import { AuthUser, JwtPayload } from './auth-user';
 
 // Compared against when the email does not exist, so both failure paths take the same time
 // and the response cannot reveal which emails are registered.
-const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_ROUNDS);
 
 export interface LoginResult {
   accessToken: string;

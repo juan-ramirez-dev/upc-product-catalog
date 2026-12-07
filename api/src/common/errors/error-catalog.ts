@@ -28,6 +28,11 @@ export const ERROR_CATALOG = {
     message: 'No tienes permisos para realizar esta acción.',
     internal: 'Authenticated user role is not allowed by the @Roles() metadata of the route.',
   },
+  AUTH_RESET_TOKEN_INVALID: {
+    status: HttpStatus.BAD_REQUEST,
+    message: 'El enlace para restablecer la contraseña no es válido o expiró. Solicita uno nuevo.',
+    internal: 'Password reset token not found, already used or expired.',
+  },
   VALIDATION_FAILED: {
     status: HttpStatus.BAD_REQUEST,
     message: 'Revisa los campos marcados.',
