@@ -1,0 +1,157 @@
+# CD (simulated until the AWS resources and GitHub secrets exist).
+#
+#   develop    → environment "development"
+#   main       → environment "staging"
+#   production → environment "production" (add required reviewers to the environment in GitHub)
+#
+# For each environment:
+#   1. Build the api and web images and push them to Amazon ECR.
+#   2. Run the TypeORM migrations against that environment's RDS PostgreSQL.
+#   3. Deploy the api to ECS Fargate (only after the migrations succeed).
+#   4. Deploy the web (Next.js server) to ECS Fargate, upload _next/static to S3 and invalidate CloudFront.
+#
+# AWS access uses GitHub OIDC (no long-lived access keys). If the environment has no AWS_ROLE_ARN
+# configured, every AWS step is skipped and the run ends green with a notice: that is the "simulation".
+# See README → "CI/CD" for the exact resources, variables and secrets to create.
+name: Deploy
+
+on:
+  push:
+    branches: [develop, main, production]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for aws-actions/configure-aws-credentials
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  resolve:
+    name: Resolve environment
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.env.outputs.environment }}
+    steps:
+      - id: env
+        run: |
+          case "${GITHUB_REF_NAME}" in
+            production) echo "environment=production" >> "$GITHUB_OUTPUT" ;;
+            main)       echo "environment=staging" >> "$GITHUB_OUTPUT" ;;
+            *)          echo "environment=development" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+  deploy:
+    name: Deploy to ${{ needs.resolve.outputs.environment }}
+    runs-on: ubuntu-latest
+    needs: [ci, resolve]
+    environment: ${{ needs.resolve.outputs.environment }}
+    env:
+      ENVIRONMENT: ${{ needs.resolve.outputs.environment }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+      ECR_API_REPOSITORY: ${{ vars.ECR_API_REPOSITORY }}
+      ECR_WEB_REPOSITORY: ${{ vars.ECR_WEB_REPOSITORY }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_API_SERVICE: ${{ vars.ECS_API_SERVICE }}
+      ECS_WEB_SERVICE: ${{ vars.ECS_WEB_SERVICE }}
+      S3_STATIC_BUCKET: ${{ vars.S3_STATIC_BUCKET }}
+      CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - name: Check AWS configuration
+        id: aws
+        run: |
+          if [ -z "${AWS_ROLE_ARN}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deploy simulated::Environment '${ENVIRONMENT}' has no AWS_ROLE_ARN. Build, migrations and deploy were skipped. See README → CI/CD to enable them."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.aws.outputs.configured == 'true'
+
+      - name: Configure AWS credentials (OIDC)
+        if: steps.aws.outputs.configured == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        if: steps.aws.outputs.configured == 'true'
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push images
+        if: steps.aws.outputs.configured == 'true'
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          docker build -t "$REGISTRY/$ECR_API_REPOSITORY:$IMAGE_TAG" api
+          docker build -t "$REGISTRY/$ECR_WEB_REPOSITORY:$IMAGE_TAG" web
+          docker push "$REGISTRY/$ECR_API_REPOSITORY:$IMAGE_TAG"
+          docker push "$REGISTRY/$ECR_WEB_REPOSITORY:$IMAGE_TAG"
+
+      # Migrations run before the new API version receives traffic. They use the same image that will
+      # be deployed, so the migration files always match the code. The database URL is a secret of the
+      # GitHub environment; the runner must reach RDS (self-hosted runner in the VPC or an ECS run-task).
+      - name: Run database migrations
+        if: steps.aws.outputs.configured == 'true'
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          docker run --rm -e DATABASE_URL -e JWT_SECRET=unused-for-migrations \
+            "$REGISTRY/$ECR_API_REPOSITORY:$IMAGE_TAG" \
+            node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js
+
+      - name: Deploy API to ECS
+        if: steps.aws.outputs.configured == 'true'
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          ./scripts/ecs-deploy.sh "$ECS_CLUSTER" "$ECS_API_SERVICE" api "$REGISTRY/$ECR_API_REPOSITORY:$IMAGE_TAG"
+
+      - name: Deploy web to ECS
+        if: steps.aws.outputs.configured == 'true'
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          ./scripts/ecs-deploy.sh "$ECS_CLUSTER" "$ECS_WEB_SERVICE" web "$REGISTRY/$ECR_WEB_REPOSITORY:$IMAGE_TAG"
+
+      - name: Upload static assets to S3 and invalidate CloudFront
+        if: steps.aws.outputs.configured == 'true'
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          container=$(docker create "$REGISTRY/$ECR_WEB_REPOSITORY:$IMAGE_TAG")
+          docker cp "$container:/app/.next/static" ./static
+          docker rm "$container"
+          aws s3 sync ./static "s3://$S3_STATIC_BUCKET/_next/static" \
+            --cache-control "public,max-age=31536000,immutable"
+          aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" --paths "/*"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Deploy: ${ENVIRONMENT}"
+            echo ""
+            echo "| Step | Result |"
+            echo "|---|---|"
+            if [ "${{ steps.aws.outputs.configured }}" = "true" ]; then
+              echo "| Images | pushed with tag \`${IMAGE_TAG}\` |"
+              echo "| Migrations | applied to ${ENVIRONMENT} |"
+              echo "| API / Web | new ECS task definitions deployed |"
+              echo "| CloudFront | static assets synced, cache invalidated |"
+            else
+              echo "| All AWS steps | skipped: no AWS_ROLE_ARN in the '${ENVIRONMENT}' environment (simulation) |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
