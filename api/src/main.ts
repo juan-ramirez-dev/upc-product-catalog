@@ -1,11 +1,8 @@
-import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import helmet from 'helmet';
 import { AppModule } from './app.module';
-import { AllExceptionsFilter } from './common/errors/all-exceptions.filter';
-import { validationExceptionFactory } from './common/errors/validation-exception.factory';
+import { configureApp } from './app.setup';
 import { FileLogger } from './common/logger/file.logger';
 import { AppConfig } from './config/configuration';
 import { isSwaggerEnabled, setupSwagger } from './swagger';
@@ -16,18 +13,7 @@ async function bootstrap(): Promise<void> {
   const config = app.get(ConfigService<AppConfig, true>);
 
   app.disable('x-powered-by');
-  app.use(helmet());
-  // Only the Next.js server talks to this API. Browsers never call it directly.
-  app.enableCors({ origin: config.get('webOrigin', { infer: true }), credentials: false });
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      exceptionFactory: validationExceptionFactory,
-    })
-  );
-  app.useGlobalFilters(new AllExceptionsFilter());
+  configureApp(app);
   app.enableShutdownHooks();
   if (isSwaggerEnabled()) {
     setupSwagger(app);
