@@ -1,5 +1,19 @@
 name: prueba-upc
 
+# Everything runs with:  docker compose up --build
+#   db     PostgreSQL 16 (the one provided with the test)
+#   api    NestJS on :3000. Runs pending migrations on start. Healthcheck: GET /health
+#   seed   One-shot initial load of data/productos.csv. Idempotent: safe to run again.
+#   web    Next.js on :3001. Talks to the API over the internal Docker network.
+# Optional SQL client:  docker compose --profile tools up -d adminer  →  http://localhost:8080
+
+x-api-env: &api-env
+  DATABASE_URL: postgresql://${POSTGRES_USER:-prueba}:${POSTGRES_PASSWORD:-prueba123}@db:5432/${POSTGRES_DB:-productos_upc}
+  JWT_SECRET: "${JWT_SECRET:?Falta JWT_SECRET. Copia .env.example a .env}"
+  JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+  WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3001}
+  TZ: UTC
+
 services:
   db:
     image: postgres:16-alpine
@@ -22,8 +36,53 @@ services:
       timeout: 3s
       retries: 10
 
-  # Opcional: cliente web para inspeccionar la base de datos.
-  # Se levanta con: docker compose --profile tools up -d
+  api:
+    build: ./api
+    image: prueba-upc-api
+    container_name: prueba-upc-api
+    restart: unless-stopped
+    environment: *api-env
+    ports:
+      - "${API_PORT:-3000}:3000"
+    volumes:
+      - api-logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 10s
+      timeout: 3s
+      start_period: 20s
+      retries: 5
+
+  seed:
+    image: prueba-upc-api
+    container_name: prueba-upc-seed
+    environment:
+      <<: *api-env
+      SEED_CSV_PATH: /data/productos.csv
+    volumes:
+      - ./data:/data:ro
+    command: ["node", "dist/database/seed/seed.js"]
+    restart: "no"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  web:
+    build: ./web
+    container_name: prueba-upc-web
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:3000
+    ports:
+      - "${WEB_PORT:-3001}:3001"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Optional web SQL client: docker compose --profile tools up -d adminer
   adminer:
     image: adminer:4.8.1
     container_name: prueba-upc-adminer
@@ -38,3 +97,4 @@ services:
 
 volumes:
   pgdata:
+  api-logs:
