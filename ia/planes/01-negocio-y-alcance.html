@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo UPC: alcance</title>
+<meta name="claude:search" content="Explicación del negocio y del alcance de una prueba técnica: un catálogo de productos de supermercado identificados por código de barras UPC, con roles admin y manager. Muestra qué es un UPC, el árbol de categorías, las funcionalidades a construir, la arquitectura Next.js como BFF frente a una API NestJS y PostgreSQL, las decisiones de seguridad y qué pasa con cada fila del CSV. Parece una etiqueta de góndola y una hoja de especificación.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a spec sheet for one developer, scanned fast before building
+   IDEA a supermarket shelf-edge label: yellow strip, white label, black barcode
+   PICTURE the real UPC-A barcode of a product from the CSV, its digit groups bracketed
+   COLOUR white ground, near-black ink, shelf yellow #ffd200 band, signal red #d7261e for what we change
+   TYPE Archivo wide 800 for titles, Archivo for text
+   LAYOUT laptop: title across, label left + facts right in the yellow band; phone: title, label, facts */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#121212,#f1f1ee);--mute:light-dark(#5c5c5c,#a9a9a4);--rule:light-dark(#dcdcd6,#34342f);--panel:light-dark(#f4f3ef,#1c1c1a);--yel:#ffd200;--red:light-dark(#d7261e,#ff5a4f);--bar:light-dark(#121212,#e9e9e4)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-stretch:112%;font-weight:800;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.2vw,34px);margin-bottom:14px}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;overflow-wrap:anywhere}
+.hero{background:var(--yel);color:#121212}
+.lede{font-size:18px;max-width:62ch;margin-top:14px}
+.heroGrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:26px;align-items:stretch}
+.label{background:#fff;color:#121212;border-radius:4px;padding:clamp(16px,2.4vw,28px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.labTop{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid #121212;padding-bottom:8px;margin-bottom:14px}
+.labTop b{font-size:22px;font-stretch:112%}
+.crumb{font-size:14px;color:#555}
+.bc{position:relative}
+.bc svg{display:block;width:100%;height:auto}
+.brk{position:relative;height:10px;margin-top:4px}
+.brk span{position:absolute;top:0;height:8px;border:3px solid;border-top:0}
+.legend{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.legend li{font-size:14px;line-height:1.3;border-top:4px solid;padding-top:6px}
+.legend b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.facts{margin:0;display:grid;gap:0;align-content:stretch}
+.facts div{border-top:2px solid #121212;padding:10px 0}
+.facts dt{font-size:14px}
+.facts dd{margin:0;font-weight:700;font-size:18px;line-height:1.3}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--rule);padding:10px max(5vw,16px);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:3px;font-size:15px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--panel);outline:2px solid var(--ink)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+section{border-bottom:1px solid var(--rule)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,56px);align-items:start}
+.tree{display:grid;gap:14px}
+.cat{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:4px 12px;align-items:center}
+.code{font-weight:800;font-stretch:112%;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 2.2em;gap:10px;align-items:center;font-size:15px}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{height:12px;background:var(--panel)}
+.meter i{display:block;height:100%;background:var(--bar)}
+.row.main{font-weight:700}
+.row.main .meter{height:18px}
+.row.main .meter i{background:var(--yel);outline:1px solid #121212}
+.subs{grid-column:2;display:grid;gap:3px}
+.note{font-size:14px;color:var(--mute)}
+.cmp{display:grid;gap:10px;margin:16px 0}
+.cmp div{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:12px;align-items:baseline;padding:10px 12px;background:var(--panel)}
+.cmp span{font-size:14px;color:var(--mute)}
+.cmp b{font-size:clamp(18px,2.4vw,24px);font-variant-numeric:tabular-nums;letter-spacing:.04em;white-space:nowrap}
+.cmp .bad b{color:var(--red)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:14px;font-weight:700;border-bottom:2px solid var(--ink);padding:8px 10px 8px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:10px 10px 10px 0;vertical-align:top}
+td.c{text-align:center;white-space:nowrap}
+.yes{font-weight:800}
+.no{color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:2px;white-space:nowrap}
+.t-ok{background:var(--ink);color:var(--bg)}
+.t-pr{border:1.5px solid var(--red);color:var(--red)}
+.t-rej{background:var(--red);color:#fff}
+.t-in{background:var(--yel);color:#121212}
+.t-skip{border:1.5px solid var(--mute);color:var(--mute)}
+.strike{text-decoration:line-through;text-decoration-color:var(--red);color:var(--mute)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 7.5em minmax(0,1fr) 7.5em minmax(0,1fr) 7.5em minmax(0,1fr);align-items:stretch;margin:20px 0 26px}
+.node{border:2px solid var(--ink);padding:14px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.node.pub{border-color:var(--red);border-style:dashed}
+.node small{font-size:13px;color:var(--mute)}
+.node .env{margin-top:auto;padding-top:8px;border-top:1px solid var(--rule);font-size:13px}
+.node.pub .zone{color:var(--red);font-weight:700;font-size:13px}
+.link{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:13px;line-height:1.25;padding:0 6px;gap:6px}
+.link .ar{width:100%;height:2px;background:var(--ink);position:relative}
+.link .ar::after{content:"";position:absolute;right:-1px;top:-5px;border:6px solid transparent;border-left:9px solid var(--ink);border-right:0}
+.steps{margin:0;padding-left:1.3em;max-width:70ch}
+.steps li{margin-bottom:6px}
+.split{display:flex;height:34px;margin:16px 0 8px;border:2px solid var(--ink)}
+.split div{display:flex;align-items:center;padding:0 8px;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden}
+.keys{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin-bottom:18px}
+.keys span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--sw);border:1px solid var(--ink)}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:860px){.heroGrid,.two{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.link{flex-direction:row;padding:10px 0;justify-content:flex-start;text-align:left}.link .ar{width:2px;height:28px;flex:none;margin-left:22px}.link .ar::after{right:-5px;top:auto;bottom:-1px;border:6px solid transparent;border-top:9px solid var(--ink);border-bottom:0}}
+@media(max-width:600px){.legend{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 2em}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);font-weight:700;text-align:left;flex:none;max-width:45%}.stack td:empty{display:none}.cmp div{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+<div class="wrap">
+<h1>Catálogo de productos UPC: qué hay que construir</h1>
+<p class="lede">Una app interna para mantener el catálogo de productos de un supermercado. El admin consulta, crea, edita y elimina productos; el manager solo consulta. Cada producto se identifica por su código de barras (UPC), y el catálogo arranca cargando un CSV de 120 filas.</p>
+<div class="heroGrid">
+<div class="label" aria-label="Etiqueta de ejemplo con el código de barras de Leche Entera 1L">
+<div class="labTop"><b>Leche Entera 1L</b><span class="crumb">LAC › LAC-LEC · Id 2 del CSV</span></div>
+<div class="bc"><svg id="bc" viewBox="0 0 113 64" role="img" aria-label="Código de barras UPC-A 778100434956"></svg>
+<div class="brk"><span style="left:0;width:8%;border-color:#8b8b8b"></span><span style="left:16.8%;width:31%;border-color:#121212"></span><span style="left:52.2%;width:31%;border-color:#d7261e"></span><span style="left:92%;width:8%;border-color:#c99a00"></span></div></div>
+<ul class="legend">
+<li style="border-color:#8b8b8b"><b>7</b>tipo de producto</li>
+<li style="border-color:#121212"><b>78100</b>fabricante</li>
+<li style="border-color:#d7261e"><b>43495</b>producto del fabricante</li>
+<li style="border-color:#c99a00"><b>6</b>dígito verificador</li>
+</ul>
+</div>
+<dl class="facts">
+<div><dt>Entrega</dt><dd>Hoy 7 dic, 10:00 p. m. El Salvador (11:00 p. m. Bogotá)</dd></div>
+<div><dt>Stack obligatorio</dt><dd>NestJS · Next.js · PostgreSQL</dd></div>
+<div><dt>Se entrega</dt><dd>Un repo público con <code>api/</code>, <code>web/</code>, <code>ia/</code> y un README</dd></div>
+<div><dt>Después</dt><dd>Defensa de 30–45 min con un cambio en vivo</dd></div>
+</dl>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Secciones">
+<a href="#negocio">Negocio</a><a href="#upc">El UPC</a><a href="#funciones">Funcionalidades</a><a href="#arquitectura">Arquitectura</a><a href="#decisiones">Decisiones</a><a href="#carga">Carga del CSV</a>
+</nav>
+
+<section id="negocio" class="band"><div class="wrap two">
+<div>
+<h2>El catálogo es un árbol de tres niveles</h2>
+<p>Categoría → subcategoría → producto. Un producto pertenece a una sola subcategoría, y esa subcategoría a una sola categoría. El código de la subcategoría lleva el de su categoría como prefijo (<code>LAC-YOG</code> está dentro de <code>LAC</code>).</p>
+<p>Hay dos personas usando el sistema:</p>
+<p><b>Admin</b> (<code>admin@prueba.local</code>): mantiene el catálogo al día. Ve, crea, edita y elimina.</p>
+<p><b>Manager</b> (<code>manager@prueba.local</code>): gerencia que revisa el catálogo sin riesgo de dañarlo. Solo ve.</p>
+<p>Categorías, subcategorías y usuarios no se administran desde la app. Nacen con la carga inicial y el formulario solo los lee para llenar las listas.</p>
+</div>
+<div>
+<div class="tree" id="tree"></div>
+<p class="note" style="margin-top:12px">Productos por categoría después de la carga propuesta (107 válidos). El CSV solo trae códigos; los nombres los deducimos de los productos.</p>
+</div>
+</div></section>
+
+<section id="upc" class="band"><div class="wrap two">
+<div>
+<h2>El UPC es la llave del negocio, y se guarda como texto</h2>
+<p>UPC (Universal Product Code) es el número de 12 dígitos que va debajo del código de barras. La caja lo escanea y lo busca en el catálogo; por eso no puede repetirse. Es la llave natural del producto: el <code>Id</code> del CSV es solo el número de fila del sistema viejo, y en el archivo hay ids repetidos.</p>
+<p>El último dígito se calcula a partir de los otros 11. Sirve para detectar errores de digitación: si no cuadra, el código está mal escrito. 115 de los 116 UPC bien formados del CSV cumplen la regla; el único que no la cumple es la fila con Id 106.</p>
+</div>
+<div>
+<h3>Por qué no se guarda como número, aunque el PDF lo pida</h3>
+<p>Un número no guarda ceros a la izquierda. El CSV trae justo ese caso:</p>
+<div class="cmp">
+<div><span>Id 102 · Agua Mineral 1.5L</span><b>010433218194</b></div>
+<div class="bad"><span>Guardado como número</span><b>10433218194</b></div>
+<div><span>Id 103 · Agua Mineral 1.5L Pack 6</span><b>10433218194</b></div>
+</div>
+<p>Si se guarda como número, dos productos distintos quedan con el mismo código. Lo guardamos como texto de 12 caracteres, con una regla en la base que solo acepta dígitos. Con un índice, la búsqueda por texto es igual de rápida a este tamaño.</p>
+</div>
+</div></section>
+
+<section id="funciones" class="band"><div class="wrap">
+<h2>Ocho funcionalidades obligatorias y tres extras</h2>
+<p>El permiso se valida en la API con guards, que responden 403 si el rol no alcanza. El Front solo esconde los botones que el usuario no puede usar.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Funcionalidad</th><th>Qué incluye</th><th>Admin</th><th>Manager</th><th>HU</th></tr></thead>
+<tbody id="feat"></tbody>
+</table></div>
+<p class="note" style="margin-top:14px">Fuera del alcance: crear o editar categorías, subcategorías y usuarios desde la app.</p>
+</div></section>
+
+<section id="arquitectura" class="band"><div class="wrap">
+<h2>Ningún token ni secreto llega al navegador</h2>
+<p>El navegador solo habla con el servidor de Next. Next guarda la sesión en una cookie que el JavaScript de la página no puede leer, y es el único que llama a Nest. La única configuración de Next es la URL de la API, y vive en su servidor.</p>
+<div class="flow" role="img" aria-label="Navegador hacia servidor Next.js con cookie httpOnly, Next.js hacia API NestJS con Authorization Bearer, NestJS hacia PostgreSQL">
+<div class="node pub"><span class="zone">Zona pública</span><h3>Navegador</h3><small>Pantallas en React. No guarda token ni secretos. No conoce la dirección de Nest.</small><div class="env">Variables: ninguna</div></div>
+<div class="link"><div class="ar"></div><span><code>/api/*</code><br>+ cookie httpOnly</span></div>
+<div class="node"><h3>Next.js (servidor)</h3><small>Route handlers <code>/api/*</code>. Pone, lee y borra la cookie. Reenvía cada petición a Nest.</small><div class="env">Variables: <code>API_URL</code></div></div>
+<div class="link"><div class="ar"></div><span>Authorization:<br>Bearer JWT</span></div>
+<div class="node"><h3>NestJS API</h3><small>Firma y valida el JWT, guards de rol, validación de datos, reglas de negocio, carga del CSV.</small><div class="env">Variables: <code>JWT_SECRET</code>, <code>JWT_EXPIRES_IN</code>, <code>DATABASE_URL</code></div></div>
+<div class="link"><div class="ar"></div><span>SQL<br>vía ORM</span></div>
+<div class="node"><h3>PostgreSQL</h3><small>El docker-compose entregado. Tablas de categorías, subcategorías, productos, usuarios y rechazos de la carga.</small><div class="env">Puerto 5432</div></div>
+</div>
+<div class="two">
+<div>
+<h3>Cómo funciona el login</h3>
+<ol class="steps">
+<li>El navegador envía usuario y contraseña a <code>POST /api/auth/login</code> de Next.</li>
+<li>Next los reenvía a Nest, que compara contra el hash bcrypt y firma un JWT HS256 con el rol.</li>
+<li>Next guarda el JWT en una cookie <code>httpOnly</code>, <code>SameSite=Lax</code>, y al navegador solo le devuelve el usuario y su rol.</li>
+<li>En cada petición, Next saca el JWT de la cookie y llama a Nest con <code>Authorization: Bearer</code>. Al cerrar sesión, Next borra la cookie.</li>
+</ol>
+</div>
+<div>
+<h3>Endpoints de la API Nest</h3>
+<div class="scroll"><table>
+<thead><tr><th>Método y ruta</th><th>Rol</th></tr></thead>
+<tbody id="eps"></tbody>
+</table></div>
+</div>
+</div>
+</div></section>
+
+<section id="decisiones" class="band"><div class="wrap">
+<h2>Lo que pide el PDF y lo que haremos</h2>
+<p>El correo avisa que las historias las escribió un Product Owner no técnico. Cumplimos el negocio y corregimos lo que rompe la seguridad, y cada cambio queda en la sección "Supuestos y decisiones" del README. Convención: código, carpetas y archivos en inglés; todos los mensajes al usuario en español.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>El PDF pide</th><th>Haremos</th><th>Estado</th></tr></thead>
+<tbody id="dec"></tbody>
+</table></div>
+<p class="note" style="margin-top:14px">Decidido: lo acordaste en el chat. Propuesta: falta tu confirmación antes del plan.</p>
+</div></section>
+
+<section id="carga" class="band"><div class="wrap">
+<h2>De 120 filas, 107 entran al catálogo y ninguna se pierde</h2>
+<p>El PDF pide cargar "todas las filas tal como vienen" y, a la vez, UPC único y subcategoría coherente. Las dos cosas no caben juntas. La carga propuesta mete al catálogo las filas válidas, guarda las inválidas en una tabla de rechazos con su motivo e imprime un resumen. Si se corre dos veces, no duplica nada: los productos se identifican por su UPC.</p>
+<div class="split" role="img" aria-label="107 cargadas, 12 rechazadas, 1 duplicada">
+<div style="width:89.2%;background:var(--yel);color:#121212">107 al catálogo</div>
+<div style="width:10%;background:var(--red);color:#fff">12</div>
+<div style="width:.8%;background:var(--mute)"></div>
+</div>
+<div class="keys"><span style="--sw:var(--yel)">107 al catálogo (5 categorías, 17 subcategorías)</span><span style="--sw:var(--red)">12 a la tabla de rechazos</span><span style="--sw:var(--mute)">1 fila idéntica repetida, se ignora</span></div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Id</th><th>Producto</th><th>Qué tiene</th><th>Resultado</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Fuentes: correo de la prueba del 7 de diciembre de 2026, PDF "Catálogo de Productos UPC" v1.0 y <code>data/productos.csv</code>, revisado fila por fila. Los conteos salen de simular la carga propuesta sobre el CSV.</div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const svg=document.getElementById('bc');
+const L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const R=L.map(p=>p.replace(/./g,b=>b==='1'?'0':'1'));
+const code='778100434956';
+const bits='101'+[...code.slice(0,6)].map(d=>L[d]).join('')+'01010'+[...code.slice(6)].map(d=>R[d]).join('')+'101';
+const longAt=i=>i<10||(i>=45&&i<50)||i>=85;
+let out='';
+for(let i=0;i<bits.length;i++){if(bits[i]==='1'){out+=`<rect x="${9+i}" y="2" width="1" height="${longAt(i)?56:49}" fill="#121212"/>`}}
+const tx=(x,d)=>`<text x="${x}" y="62.5" font-size="7.5" text-anchor="middle" fill="#121212" font-family="Archivo,sans-serif">${d}</text>`;
+out+=tx(4.5,code[0]);
+for(let i=1;i<6;i++)out+=tx(9+10+7*(i-1)+3.5,code[i]);
+for(let i=6;i<11;i++)out+=tx(9+50+7*(i-6)+3.5,code[i]);
+out+=tx(108.5,code[11]);
+svg.innerHTML=out;
+
+const cats=[
+['BEB','Bebidas',37,[['AGU','Agua',10],['ENE','Energizantes e hidratantes',6],['GAS','Gaseosas',10],['JUG','Jugos',11]]],
+['LAC','Lácteos',27,[['LEC','Leches',10],['QUE','Quesos',8],['YOG','Yogures',9]]],
+['SNK','Snacks',18,[['DUL','Dulces',4],['GAL','Galletas',6],['NUE','Frutos secos',4],['PAP','Papas',4]]],
+['LIM','Limpieza',14,[['DES','Desinfectantes',4],['DET','Detergentes',6],['PAP','Papel',4]]],
+['PAN','Panadería',11,[['DUL','Pan dulce',4],['MOL','Pan de molde',4],['TOR','Tortillas y tostadas',3]]]
+];
+document.getElementById('tree').innerHTML=cats.map(([c,n,v,subs])=>`<div class="cat"><span class="code">${c}</span><div class="row main"><span>${n}</span><div class="meter"><i style="width:${v/37*100}%"></i></div><span class="v">${v}</span></div><div class="subs">${subs.map(([sc,sn,sv])=>`<div class="row"><span><span class="code" style="font-size:13px">${c}-${sc}</span> ${sn}</span><div class="meter"><i style="width:${sv/11*100}%"></i></div><span class="v">${sv}</span></div>`).join('')}</div></div>`).join('');
+
+const Y='<span class="yes">Sí</span>',N='<span class="no">No</span>';
+const feat=[
+['Carga inicial','Un comando de npm crea categorías, subcategorías, productos y los dos usuarios. Se puede repetir sin duplicar y termina con un resumen de conteos.','—','—','HU-01'],
+['Iniciar y cerrar sesión','Pantalla de login. Si falla: "Credenciales incorrectas". Al cerrar sesión se borra la cookie y vuelve al login.',Y,Y,'HU-03'],
+['Listado de productos','Tabla con todos los productos: descripción, UPC, categoría, subcategoría, fecha de alta y fecha de modificación.',Y,Y,'HU-02, HU-04'],
+['Detalle de producto','Toda la información del producto, incluida la auditoría (quién lo creó y quién lo modificó, y cuándo). Si no existe: 404 con un mensaje claro.',Y,Y,'HU-02, HU-04'],
+['Crear producto','Formulario. UPC, categoría y subcategoría obligatorios; se valida en el Front y en la API (400). UPC de 12 dígitos, sin repetir (409).',Y,N,'HU-02'],
+['Editar producto','El mismo formulario con los datos cargados. Mismas validaciones.',Y,N,'HU-02'],
+['Eliminar producto','Pide confirmación y, al confirmar, el producto desaparece del listado.',Y,N,'HU-02'],
+['Listas de categorías y subcategorías','Solo lectura, para los selects del formulario. La subcategoría debe pertenecer a la categoría elegida.',Y,Y,'HU-02'],
+['Extra: pruebas con Jest','Campos obligatorios, UPC único, login y permisos por rol. Un comando documentado.','—','—','HU-E1'],
+['Extra: estado del sistema','<code>GET /health</code> con el estado de la API y la base, usado como healthcheck en docker-compose.','—','—','HU-E2'],
+['Extra: select dependiente','Al cambiar la categoría se recargan sus subcategorías y se limpia la elegida antes. Sale casi solo con la funcionalidad de las listas.','—','—','HU-E3']
+];
+document.getElementById('feat').innerHTML=feat.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td class="c">${r[2]}</td><td class="c">${r[3]}</td><td style="white-space:nowrap">${r[4]}</td></tr>`).join('');
+
+const eps=[
+['POST /auth/login','público'],['GET /products','admin, manager'],['GET /products/:id','admin, manager'],['POST /products','admin'],['PATCH /products/:id','admin'],['DELETE /products/:id','admin'],['GET /categories','admin, manager'],['GET /categories/:code/subcategories','admin, manager'],['GET /health','público']
+];
+document.getElementById('eps').innerHTML=eps.map(([e,r])=>`<tr><td><code>${esc(e)}</code></td><td>${r}</td></tr>`).join('');
+
+const D='<span class="tag t-ok">Decidido</span>',P='<span class="tag t-pr">Propuesta</span>';
+const dec=[
+['El Front envía el <code>JWT_SECRET</code> en el header <code>X-Jwt-Secret</code> y la API firma con ese secreto','El secreto vive solo en Nest. Ese header no existe. Si no, cualquiera fabrica un token de admin.',D],
+['Guardar el token en el localStorage','Cookie httpOnly que pone el servidor de Next. El JavaScript de la página no puede leerla.',D],
+['El token va en el body al crear, editar o eliminar','Siempre en <code>Authorization: Bearer</code>, de Next a Nest. Guards de JWT y de rol en todas las rutas.',D],
+['Que soporte pueda leer la contraseña en la base','Hash bcrypt. Si alguien la olvida, se restablece; nunca se lee.',D],
+['El 401 dice si el usuario no existe o si la contraseña está mal','Un solo mensaje: "Credenciales incorrectas". No revela qué usuarios existen.',D],
+['Los errores devuelven el detalle técnico completo','Mensaje claro en español y un código de error. El detalle queda en el log del servidor con un id de solicitud que soporte puede buscar.',D],
+['La API acepta peticiones de cualquier origen','Nest solo recibe llamadas del servidor de Next, así que no se abre CORS.',D],
+['El token nunca expira','Expira (por ejemplo, 8 horas, una jornada) y la cookie con él.',P],
+['Login con <code>GET</code> y la contraseña en la URL','<code>POST</code> con la contraseña en el body. La URL queda guardada en logs e historial.',P],
+['Eliminar con <code>GET /products/:id/delete</code>','<code>DELETE /products/:id</code>. Un GET no debe cambiar datos: un prefetch o un enlace podría borrar productos.',P],
+['El Front envía DateAdded, AddedBy, UpdatedDate y ModifiedBy','Los pone el servidor: la hora actual y el usuario del token. El Front solo los muestra.',P],
+['El Front descarga todos los productos para ver si el UPC ya existe','Restricción única en la base y respuesta 409 con "Ya existe un producto con este UPC".',P],
+['Guardar el UPC como número','Texto de 12 caracteres, solo dígitos, con el dígito verificador validado.',P],
+['La carga como endpoint <code>/load</code> sin token','Un comando de npm. Así nadie puede recargar la base desde internet.',P],
+['Cargar todas las filas tal como vienen','Las válidas al catálogo; las inválidas a una tabla de rechazos con el motivo.',P]
+];
+document.getElementById('dec').innerHTML=dec.map(r=>`<tr><td><span class="strike">${r[0]}</span></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+const RJ='<span class="tag t-rej">Rechazada</span>',IN='<span class="tag t-in">Entra</span>',SK='<span class="tag t-skip">Se ignora</span>';
+const rows=[
+['101','Jugo de Naranja Natural 1L','Mismo UPC que el Id 9 (731135748917)',RJ],
+['103','Agua Mineral 1.5L Pack 6','UPC de 11 dígitos',RJ],
+['104','Queso Crema 200g','UPC en notación científica (4.24E+11): Excel se comió los dígitos',RJ],
+['105','Detergente Líquido 3L','Letra O en lugar de un cero (32871O122691)',RJ],
+['106','Yogur Griego Natural 150g','El dígito verificador no cuadra',RJ],
+['112','Leche Deslactosada 1L','Categoría BEB con subcategoría LAC-LEC',RJ],
+['113','Toallas de Cocina 2 Rollos','Sin categoría',RJ],
+['114','Nachos Queso 200g','Sin subcategoría',RJ],
+['115','Pan Dulce Concha 4u','Fecha 2026-02-30, que no existe',RJ],
+['116','Croissant Mantequilla 2u','Fecha "15/03/2026 10:00", no está en ISO 8601',RJ],
+['117','Bebida Energizante Mango 250ml','Fecha de modificación anterior a la de alta',RJ],
+['118','Cereal Maíz Azucarado 500g','Coma sin comillas en el nombre: las columnas quedan corridas',RJ],
+['2','Leche Entera 1L','Fila idéntica repetida',SK],
+['102','Agua Mineral 1.5L','UPC que empieza en 0',IN+' con el cero'],
+['107','Pan Integral 600g','Espacios alrededor del UPC',IN+' sin espacios'],
+['108','Yogur Bebible Fresa 1L','Códigos en minúscula (lac, lac-yog)',IN+' en mayúscula'],
+['109, 110','Galletas de Avena, Pasas y Miel / Agua "Premium" Alcalina','Comas y comillas dentro del nombre, bien entrecomilladas',IN],
+['111','(sin nombre)','Descripción vacía; no es un campo obligatorio',IN],
+['50','Té Helado Limón 500ml','Id repetido con otro producto, pero con UPC distinto',IN]
+];
+document.getElementById('rows').innerHTML=rows.map(r=>`<tr><td style="white-space:nowrap">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${r[3]}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>
