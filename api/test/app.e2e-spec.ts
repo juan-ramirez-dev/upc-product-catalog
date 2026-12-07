@@ -439,6 +439,43 @@ describe('API (e2e)', () => {
     });
   });
 
+  describe('calls written as in the original requirement', () => {
+    it('answers 405 to GET /auth/login with credentials in the URL, pointing to POST', async () => {
+      const res = await api()
+        .get('/auth/login?username=admin@prueba.local&password=Admin123!')
+        .set('X-Jwt-Secret', 'x')
+        .expect(405);
+      expect(res.headers.allow).toBe('POST');
+      expect(expectError(res.body, 'AUTH_LOGIN_USE_POST').message).toContain('POST /auth/login');
+      expect(JSON.stringify(res.body)).not.toContain('Admin123!');
+    });
+
+    it('answers 405 to GET /products/:id/delete and deletes nothing', async () => {
+      const res = await api()
+        .get('/products/2/delete')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(405);
+      expect(res.headers.allow).toBe('DELETE');
+      expect(expectError(res.body, 'PRODUCT_DELETE_USE_DELETE').message).toContain(
+        'DELETE /products/:id'
+      );
+      await api().get('/products/2').set('Authorization', `Bearer ${adminToken}`).expect(200);
+    });
+
+    it('explains that the token goes in the Authorization header, not in the body', async () => {
+      const res = await api()
+        .post('/products')
+        .send({
+          token: adminToken,
+          upcCode: '012345678905',
+          categoryCode: 'LAC',
+          subCategoryCode: 'LAC-LEC',
+        })
+        .expect(401);
+      expectError(res.body, 'AUTH_TOKEN_IN_BODY');
+    });
+  });
+
   describe('health', () => {
     it('reports the API and the database', async () => {
       const res = await api().get('/health').expect(200);

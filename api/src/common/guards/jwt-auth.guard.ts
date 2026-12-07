@@ -30,6 +30,11 @@ export class JwtAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<Request>();
     const [scheme, token] = request.header('authorization')?.split(' ') ?? [];
     if (scheme !== 'Bearer' || !token) {
+      // The original requirement put the token in the body of writes: say where it goes instead.
+      const body = request.body as { token?: unknown } | undefined;
+      if (typeof body?.token === 'string') {
+        throw new AppException('AUTH_TOKEN_IN_BODY');
+      }
       throw new AppException('AUTH_UNAUTHORIZED', { internalDetail: 'Missing Bearer token' });
     }
 

@@ -13,6 +13,8 @@ export interface AppExceptionDetails {
   data?: Record<string, unknown>;
   /** Technical context for the log only. Never sent to the client. */
   internalDetail?: string;
+  /** Response headers, e.g. `Allow` on a 405. */
+  headers?: Record<string, string>;
 }
 
 export class AppException extends HttpException {

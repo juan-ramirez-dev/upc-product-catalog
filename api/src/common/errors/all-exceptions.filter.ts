@@ -64,6 +64,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       this.logger.warn(logEntry);
     }
 
+    for (const [name, value] of Object.entries(appError.details.headers ?? {})) {
+      res.setHeader(name, value);
+    }
     res.status(definition.status).json({
       code: appError.code,
       message: definition.message,

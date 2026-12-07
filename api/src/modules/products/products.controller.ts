@@ -10,9 +10,11 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Public } from '../../common/decorators/public.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { AppException } from '../../common/errors/app.exception';
 import type { AuthUser } from '../auth/auth-user';
 import { ProductInputDto } from './dto/product-input.dto';
 import { ProductsQueryDto } from './dto/products-query.dto';
@@ -33,6 +35,17 @@ export class ProductsController {
   @Get()
   findAll(@Query() query: ProductsQueryDto): Promise<ProductResponse[]> {
     return this.productsService.findAll(query);
+  }
+
+  /**
+   * The original requirement deleted with GET /products/:id/delete. A GET must never change data, so
+   * this answers 405 pointing to DELETE /products/:id. Nothing is deleted.
+   */
+  @Public()
+  @Get(':id/delete')
+  @ApiExcludeEndpoint()
+  deleteWithGet(): never {
+    throw new AppException('PRODUCT_DELETE_USE_DELETE', { headers: { Allow: 'DELETE' } });
   }
 
   @Get(':id')

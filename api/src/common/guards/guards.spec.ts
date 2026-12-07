@@ -61,6 +61,13 @@ describe('JwtAuthGuard', () => {
     );
   });
 
+  it('tells the client to use the Authorization header when the token comes in the body (401)', async () => {
+    const request = { ...requestWithToken(), body: { token: 'eyJhbGciOi' } };
+    expect(await errorCode(() => guard.canActivate(contextFor(request)))).toBe(
+      'AUTH_TOKEN_IN_BODY'
+    );
+  });
+
   it('rejects an expired token (401)', async () => {
     const expired = await jwt.signAsync({ sub: 1, email: 'a', role: 'admin' }, { expiresIn: -10 });
     expect(await errorCode(() => guard.canActivate(contextFor(requestWithToken(expired))))).toBe(

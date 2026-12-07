@@ -23,6 +23,26 @@ export const ERROR_CATALOG = {
     message: 'Tu sesión no es válida o expiró. Inicia sesión de nuevo.',
     internal: 'Missing, malformed, expired or wrongly signed JWT in the Authorization header.',
   },
+  AUTH_TOKEN_IN_BODY: {
+    status: HttpStatus.UNAUTHORIZED,
+    message:
+      'Envía el token en el header Authorization: Bearer <token>, no en el body de la petición.',
+    internal: 'No Authorization header, but the body has a "token" field (original requirement).',
+  },
+  AUTH_LOGIN_USE_POST: {
+    status: HttpStatus.METHOD_NOT_ALLOWED,
+    message:
+      'Para iniciar sesión usa POST /auth/login con el usuario y la contraseña en el body. Por seguridad no se aceptan credenciales en la URL.',
+    internal:
+      'GET /auth/login (original requirement) is not supported: credentials in a URL end up in logs and history.',
+  },
+  PRODUCT_DELETE_USE_DELETE: {
+    status: HttpStatus.METHOD_NOT_ALLOWED,
+    message:
+      'Para eliminar un producto usa DELETE /products/:id con el token en el header Authorization. Por seguridad, una petición GET nunca modifica datos.',
+    internal:
+      'GET /products/:id/delete (original requirement) is not supported: a GET must not change data.',
+  },
   AUTH_FORBIDDEN: {
     status: HttpStatus.FORBIDDEN,
     message: 'No tienes permisos para realizar esta acción.',

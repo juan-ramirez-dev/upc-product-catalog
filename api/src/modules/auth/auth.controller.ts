@@ -1,8 +1,9 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { RequestId } from '../../common/decorators/request-id.decorator';
+import { AppException } from '../../common/errors/app.exception';
 import type { AuthUser } from './auth-user';
 import { AuthService, LoginResult } from './auth.service';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
@@ -28,6 +29,18 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   login(@Body() dto: LoginDto): Promise<LoginResult> {
     return this.authService.login(dto.username, dto.password);
+  }
+
+  /**
+   * The original requirement logged in with GET and the password in the query string. That route
+   * is not offered; this answers 405 explaining the secure one. The query is never read, and the
+   * error log redacts it.
+   */
+  @Public()
+  @Get('login')
+  @ApiExcludeEndpoint()
+  loginWithGet(): never {
+    throw new AppException('AUTH_LOGIN_USE_POST', { headers: { Allow: 'POST' } });
   }
 
   @ApiBearerAuth()
