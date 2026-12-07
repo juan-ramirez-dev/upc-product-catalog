@@ -1,0 +1,160 @@
+### Catálogo de productos UPC: peticiones de ejemplo
+### Para la extensión REST Client de VS Code o el cliente HTTP de JetBrains.
+### Requiere el stack levantado: docker compose up --build
+
+@api = http://localhost:3000
+
+### --------------------------------------------------------------------------
+### Salud (público)
+GET {{api}}/health
+
+### --------------------------------------------------------------------------
+### Login como admin: guarda el token en {{adminToken}}
+# @name loginAdmin
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "username": "admin@prueba.local", "password": "Admin123!" }
+
+###
+@adminToken = {{loginAdmin.response.body.accessToken}}
+
+### Login como manager: guarda el token en {{managerToken}}
+# @name loginManager
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "username": "manager@prueba.local", "password": "Manager123!" }
+
+###
+@managerToken = {{loginManager.response.body.accessToken}}
+
+### Credenciales incorrectas → 401 "Credenciales incorrectas." (igual si el usuario no existe)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "username": "admin@prueba.local", "password": "otra" }
+
+### Usuario de la sesión
+GET {{api}}/auth/me
+Authorization: Bearer {{managerToken}}
+
+### --------------------------------------------------------------------------
+### Productos
+
+### Listado completo
+GET {{api}}/products
+Authorization: Bearer {{managerToken}}
+
+### Sin token → 401
+GET {{api}}/products
+
+### Filtrar por categoría y subcategoría
+GET {{api}}/products?categoryCode=LAC&subCategoryCode=LAC-LEC
+Authorization: Bearer {{managerToken}}
+
+### Buscar por UPC exacto (lo usa el Front para avisar de un UPC repetido)
+GET {{api}}/products?upcCode=778100434956
+Authorization: Bearer {{managerToken}}
+
+### Detalle
+GET {{api}}/products/2
+Authorization: Bearer {{managerToken}}
+
+### Producto inexistente → 404
+GET {{api}}/products/99999999999
+Authorization: Bearer {{managerToken}}
+
+### Crear (admin): la API pone fechas y usuarios de auditoría
+# @name createProduct
+POST {{api}}/products
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "upcCode": "036000291452",
+  "upcDescription": "Producto de prueba",
+  "categoryCode": "LAC",
+  "subCategoryCode": "LAC-LEC"
+}
+
+###
+@productId = {{createProduct.response.body.id}}
+
+### Crear con un UPC que ya existe → 409 con data.existingProductId
+POST {{api}}/products
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "upcCode": "778100434956", "categoryCode": "LAC", "subCategoryCode": "LAC-LEC" }
+
+### Crear sin campos obligatorios → 400 con el detalle por campo
+POST {{api}}/products
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "upcDescription": "Sin códigos" }
+
+### Subcategoría que no pertenece a la categoría → 400
+POST {{api}}/products
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "upcCode": "012345678905", "categoryCode": "BEB", "subCategoryCode": "LAC-LEC" }
+
+### Manager intenta crear → 403
+POST {{api}}/products
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{ "upcCode": "012345678905", "categoryCode": "LAC", "subCategoryCode": "LAC-LEC" }
+
+### Editar (admin)
+PATCH {{api}}/products/{{productId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "upcCode": "036000291452",
+  "upcDescription": "Producto de prueba editado",
+  "categoryCode": "LAC",
+  "subCategoryCode": "LAC-QUE"
+}
+
+### Eliminar (admin, borrado lógico) → 204
+DELETE {{api}}/products/{{productId}}
+Authorization: Bearer {{adminToken}}
+
+### --------------------------------------------------------------------------
+### Catálogo (solo lectura)
+
+### Categorías
+GET {{api}}/categories
+Authorization: Bearer {{managerToken}}
+
+### Subcategorías de una categoría
+GET {{api}}/categories/LAC/subcategories
+Authorization: Bearer {{managerToken}}
+
+### Una subcategoría con su categoría y sus productos
+GET {{api}}/subcategories/LAC-LEC/products
+Authorization: Bearer {{managerToken}}
+
+### Advertencias de la carga (solo admin; el manager recibe 403)
+GET {{api}}/warnings
+Authorization: Bearer {{adminToken}}
+
+### --------------------------------------------------------------------------
+### Recuperación de contraseña (el correo llega a http://localhost:8025)
+
+### Pedir el enlace: misma respuesta 202 exista o no el correo
+POST {{api}}/auth/forgot-password
+Content-Type: application/json
+
+{ "email": "manager@prueba.local" }
+
+### Cambiar la contraseña con el token del enlace del correo
+POST {{api}}/auth/reset-password
+Content-Type: application/json
+
+{ "token": "PEGA_AQUI_EL_TOKEN_DEL_CORREO", "password": "NuevaClave1" }
