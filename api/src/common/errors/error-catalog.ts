@@ -1,0 +1,63 @@
+import { HttpStatus } from '@nestjs/common';
+
+export interface ErrorDefinition {
+  status: HttpStatus;
+  /** Message shown to the user. Always in Spanish, never technical. */
+  message: string;
+  /** What the error means internally. Only written to the log, never sent to the client. */
+  internal: string;
+}
+
+/**
+ * Single source of truth for every error the API can return.
+ * The client receives `code` + `message` + `requestId`; the technical detail stays in the log file.
+ */
+export const ERROR_CATALOG = {
+  AUTH_INVALID_CREDENTIALS: {
+    status: HttpStatus.UNAUTHORIZED,
+    message: 'Credenciales incorrectas.',
+    internal: 'Login failed: unknown email or password does not match the stored bcrypt hash.',
+  },
+  AUTH_UNAUTHORIZED: {
+    status: HttpStatus.UNAUTHORIZED,
+    message: 'Tu sesión no es válida o expiró. Inicia sesión de nuevo.',
+    internal: 'Missing, malformed, expired or wrongly signed JWT in the Authorization header.',
+  },
+  AUTH_FORBIDDEN: {
+    status: HttpStatus.FORBIDDEN,
+    message: 'No tienes permisos para realizar esta acción.',
+    internal: 'Authenticated user role is not allowed by the @Roles() metadata of the route.',
+  },
+  VALIDATION_FAILED: {
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Revisa los campos marcados.',
+    internal: 'Request body or params failed DTO validation or a business rule on a field.',
+  },
+  PRODUCT_NOT_FOUND: {
+    status: HttpStatus.NOT_FOUND,
+    message: 'El producto no existe.',
+    internal: 'No active (not soft-deleted) product with the requested id.',
+  },
+  PRODUCT_UPC_ALREADY_EXISTS: {
+    status: HttpStatus.CONFLICT,
+    message: 'Ya existe un producto con este código UPC.',
+    internal: 'Unique index uq_products_upc_code_active would be violated.',
+  },
+  CATEGORY_NOT_FOUND: {
+    status: HttpStatus.NOT_FOUND,
+    message: 'La categoría no existe.',
+    internal: 'No category with the requested code.',
+  },
+  ROUTE_NOT_FOUND: {
+    status: HttpStatus.NOT_FOUND,
+    message: 'El recurso solicitado no existe.',
+    internal: 'No controller route matches the request method and path.',
+  },
+  INTERNAL_ERROR: {
+    status: HttpStatus.INTERNAL_SERVER_ERROR,
+    message: 'Ocurrió un error inesperado. Si persiste, comparte el código de soporte con el equipo técnico.',
+    internal: 'Unhandled exception. See the stack trace logged with the same requestId.',
+  },
+} as const satisfies Record<string, ErrorDefinition>;
+
+export type ErrorCode = keyof typeof ERROR_CATALOG;
