@@ -5,10 +5,14 @@ import type { ApiError, SessionUser } from '../types';
 import { nestFetch } from './nest';
 
 /**
- * Data loading for server pages: 401 ends the session, 404 shows the not-found page, any other
- * error is returned so the page can show a friendly message with the support code.
+ * Data loading for server pages: 401 ends the session, 404 shows the not-found page (unless the
+ * page prefers to show the message itself), any other error is returned so the page can show a
+ * friendly message with the support code.
  */
-export async function load<T>(path: string): Promise<{ data: T; error?: never } | { data?: never; error: ApiError }> {
+export async function load<T>(
+  path: string,
+  options: { notFoundAsError?: boolean } = {}
+): Promise<{ data: T; error?: never } | { data?: never; error: ApiError }> {
   const result = await nestFetch<T>(path);
   if (result.ok) {
     return { data: result.data };
@@ -16,7 +20,7 @@ export async function load<T>(path: string): Promise<{ data: T; error?: never } 
   if (result.status === 401) {
     redirect('/api/auth/session-expired');
   }
-  if (result.status === 404) {
+  if (result.status === 404 && !options.notFoundAsError) {
     notFound();
   }
   return { error: result.error };

@@ -37,6 +37,12 @@ export interface Subcategory {
   categoryCode: string;
 }
 
+export interface SubcategoryProducts {
+  subcategory: { code: string; name: string | null };
+  category: Category;
+  products: Product[];
+}
+
 export interface PendingRow {
   rowNumber: number;
   sourceId: string | null;
