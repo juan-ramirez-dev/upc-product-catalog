@@ -1,5 +1,6 @@
 # CI: runs on every push and pull request. Lint, typecheck, unit tests and builds for api and web,
-# plus a Docker build of both images and a migration + seed check against a real PostgreSQL.
+# end-to-end tests of the API against a real PostgreSQL, a migration + seed check, and a Docker
+# build of both images.
 name: CI
 
 on:
@@ -51,6 +52,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - name: End-to-end tests against PostgreSQL
+        run: pnpm test:e2e
       - run: pnpm build
       - name: Migrations apply on an empty database
         run: pnpm migration:run:prod
