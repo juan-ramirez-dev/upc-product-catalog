@@ -55,4 +55,16 @@ export class CatalogService {
   findCategory(code: string): Promise<Category | null> {
     return this.categories.findOneBy({ code });
   }
+
+  /** A subcategory with the category it belongs to. 404 if it does not exist. */
+  async getSubcategory(code: string): Promise<Subcategory> {
+    const subcategory = await this.subcategories.findOne({
+      where: { code: code.trim().toUpperCase() },
+      relations: { category: true },
+    });
+    if (!subcategory) {
+      throw new AppException('SUBCATEGORY_NOT_FOUND', { internalDetail: `Subcategory ${code}` });
+    }
+    return subcategory;
+  }
 }

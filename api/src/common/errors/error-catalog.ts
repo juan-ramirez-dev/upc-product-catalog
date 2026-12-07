@@ -53,6 +53,11 @@ export const ERROR_CATALOG = {
     message: 'La categoría no existe.',
     internal: 'No category with the requested code.',
   },
+  SUBCATEGORY_NOT_FOUND: {
+    status: HttpStatus.NOT_FOUND,
+    message: 'La subcategoría no existe.',
+    internal: 'No subcategory with the requested code.',
+  },
   ROUTE_NOT_FOUND: {
     status: HttpStatus.NOT_FOUND,
     message: 'El recurso solicitado no existe.',

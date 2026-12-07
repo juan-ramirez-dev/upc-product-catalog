@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Not, Repository } from 'typeorm';
+import { FindOptionsWhere, Not, Repository } from 'typeorm';
 import { AppException, fieldError } from '../../common/errors/app.exception';
 import { AuthUser } from '../auth/auth-user';
 import { CatalogService } from '../catalog/catalog.service';
 import { Subcategory } from '../catalog/subcategory.entity';
 import { ProductInputDto } from './dto/product-input.dto';
+import { ProductsQueryDto } from './dto/products-query.dto';
 import { Product } from './product.entity';
 import { computeWarnings } from './product-warnings';
 import { ProductResponse, toProductResponse } from './product.response';
@@ -19,8 +20,23 @@ export class ProductsService {
     private readonly catalogService: CatalogService
   ) {}
 
-  async findAll(): Promise<ProductResponse[]> {
-    const products = await this.products.find({ relations: WITH_CATALOG, order: { id: 'ASC' } });
+  /** Every active product, optionally narrowed by category, subcategory or exact UPC. */
+  async findAll(filters: ProductsQueryDto = {}): Promise<ProductResponse[]> {
+    const where: FindOptionsWhere<Product> = {};
+    if (filters.upcCode) {
+      where.upcCode = filters.upcCode;
+    }
+    if (filters.categoryCode || filters.subCategoryCode) {
+      where.subcategory = {
+        ...(filters.subCategoryCode ? { code: filters.subCategoryCode } : {}),
+        ...(filters.categoryCode ? { category: { code: filters.categoryCode } } : {}),
+      };
+    }
+    const products = await this.products.find({
+      where,
+      relations: WITH_CATALOG,
+      order: { id: 'ASC' },
+    });
     return products.map(toProductResponse);
   }
 

@@ -98,6 +98,27 @@ describe('ProductsService business rules', () => {
     expect(created.warnings).toEqual(['MISSING_DESCRIPTION']);
   });
 
+  it('builds the filters for category, subcategory and exact UPC', async () => {
+    products.find.mockResolvedValue([]);
+    await service.findAll({
+      categoryCode: 'LAC',
+      subCategoryCode: 'LAC-LEC',
+      upcCode: '778100434956',
+    });
+    const [options] = products.find.mock.calls[0] as [{ where: unknown }];
+    expect(options.where).toEqual({
+      upcCode: '778100434956',
+      subcategory: { code: 'LAC-LEC', category: { code: 'LAC' } },
+    });
+  });
+
+  it('lists everything when there are no filters', async () => {
+    products.find.mockResolvedValue([]);
+    await service.findAll();
+    const [options] = products.find.mock.calls[0] as [{ where: unknown }];
+    expect(options.where).toEqual({});
+  });
+
   it('returns 404 when editing or deleting a product that does not exist', async () => {
     products.findOne.mockResolvedValue(null);
     await expectAppError(service.update(123, input, admin), 'PRODUCT_NOT_FOUND');

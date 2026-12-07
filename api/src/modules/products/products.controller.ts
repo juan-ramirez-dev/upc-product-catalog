@@ -8,11 +8,13 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import type { AuthUser } from '../auth/auth-user';
 import { ProductInputDto } from './dto/product-input.dto';
+import { ProductsQueryDto } from './dto/products-query.dto';
 import { ProductIdPipe } from './product-id.pipe';
 import { ProductResponse } from './product.response';
 import { ProductsService } from './products.service';
@@ -24,9 +26,10 @@ const ProductId = (): ParameterDecorator => Param('id', ProductIdPipe);
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
+  /** ?categoryCode=, ?subCategoryCode= and ?upcCode= narrow the list (all optional). */
   @Get()
-  findAll(): Promise<ProductResponse[]> {
-    return this.productsService.findAll();
+  findAll(@Query() query: ProductsQueryDto): Promise<ProductResponse[]> {
+    return this.productsService.findAll(query);
   }
 
   @Get(':id')
