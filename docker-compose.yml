@@ -5,6 +5,7 @@ name: prueba-upc
 #   api    NestJS on :3000. Runs pending migrations on start. Healthcheck: GET /health
 #   seed   One-shot initial load of data/productos.csv. Idempotent: safe to run again.
 #   web    Next.js on :3001. Talks to the API over the internal Docker network.
+#   mail   Mailpit: test inbox for the password-reset emails →  http://localhost:8025
 # Optional SQL client:  docker compose --profile tools up -d adminer  →  http://localhost:8080
 
 x-api-env: &api-env
@@ -12,6 +13,9 @@ x-api-env: &api-env
   JWT_SECRET: "${JWT_SECRET:?Falta JWT_SECRET. Copia .env.example a .env}"
   JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
   WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3001}
+  SMTP_HOST: mail
+  SMTP_PORT: "1025"
+  MAIL_FROM: ${MAIL_FROM:-Catálogo UPC <no-reply@prueba.local>}
   TZ: UTC
 
 services:
@@ -49,6 +53,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mail:
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
       interval: 10s
@@ -81,6 +87,15 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+  # Catches every email the API sends (nothing leaves the machine). Inbox: http://localhost:8025
+  mail:
+    image: axllent/mailpit:v1.27
+    container_name: prueba-upc-mail
+    restart: unless-stopped
+    ports:
+      - "${MAIL_UI_PORT:-8025}:8025"
+      - "${SMTP_PORT:-1025}:1025"
 
   # Optional web SQL client: docker compose --profile tools up -d adminer
   adminer:
