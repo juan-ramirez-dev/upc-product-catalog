@@ -110,3 +110,41 @@ siguiendo las convenciones de mis proyectos NestJS y Next.js existentes.]
 > continue
 
 [Retomó la implementación después de un cambio de modelo.]
+
+### 8. Usuarios de prueba
+
+> cuales son los dos usuarios?
+
+[Respondió con los dos usuarios del seed y sus permisos.]
+
+### 9. Publicar
+
+> crea el repo y sube los cambios, recuerda tener cuidado con el historial de commits y dejarlo lo mas
+> limpio y sencillo de entender posible
+
+[Revisó el historial y el contenido antes de publicar. Encontró en un plan los nombres de dos
+proyectos privados de mi trabajo y los cambió por una referencia genérica antes del push. Creó el
+repositorio público, subió los commits y esperó a que el CI terminara en verde.]
+
+> Sí, crea el borrador
+
+[Dejó como borrador la respuesta al correo con el enlace, para que yo la revisara y la enviara.]
+
+### 10. Autoevaluación
+
+> Siendo 100% objetivo, califica la prueba usando los mismos criterios que ellos pusieron en el correo
+
+[Calificó entre 78 y 94 según cómo se evalúe y listó los puntos débiles. Ver
+`../planes/05-autoevaluacion-y-mejoras.md`.]
+
+### 11. Mejorar
+
+> mejoremos todos los puntos sin perder la mejora de commits
+
+[Armó un plan. Me preguntó cómo manejar el riesgo del contrato literal del PDF y elegí mantener lo
+seguro y documentar.]
+
+> vamos a hacer recuperacion de password?
+
+[Explicó que su plan era un comando para soporte y por qué. Me dio tres opciones y elegí la
+recuperación por correo. Después implementó el plan con un commit por mejora.]

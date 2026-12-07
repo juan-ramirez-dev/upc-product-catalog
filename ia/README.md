@@ -6,7 +6,7 @@
 |---|---|
 | **Claude Code** (app de escritorio de Claude), modelos Claude Opus 5.5 y luego Claude Sonnet 5.5 | Toda la prueba: leer el correo y el PDF, analizar el CSV, planear, escribir el código, probarlo y escribir esta documentación |
 | Conector de Gmail en Claude | Leer el correo de la prueba |
-| Navegador integrado de Claude Code | Probar el Front (login, listado, formulario, roles) contra la API real |
+| Navegador integrado de Claude Code | Probar el Front (login, listado, formulario, roles, recuperación de contraseña) contra la API real |
 
 No usé Copilot, ChatGPT ni Cursor.
 
@@ -25,6 +25,9 @@ La IA fue un par técnico, no un generador ciego. El orden fue deliberado:
 4. **Construir por partes**, con un commit por funcionalidad, probando cada parte: pruebas con `curl`
    de todos los endpoints y casos de error, prueba de la carga dos veces, prueba en el navegador con
    los dos roles, y el stack completo en Docker desde una base vacía.
+5. **Autoevaluar y mejorar.** Después de publicar le pedí que calificara la prueba con los criterios
+   del PDF, siendo objetiva, y mejoramos cada punto débil con un commit por mejora
+   (`planes/05-autoevaluacion-y-mejoras.md`).
 
 ## Qué acepté, qué modifiqué y qué descarté
 
@@ -43,6 +46,9 @@ La IA fue un par técnico, no un generador ciego. El orden fue deliberado:
 - **Borrado lógico**, para que un error al eliminar no haga perder información.
 - **Docker para que funcione en cualquier computador, y CI/CD simulado a AWS** con migraciones por
   ambiente.
+- **No implementar el contrato literal del PDF** (login por GET, secreto en un header, eliminar por
+  GET), ni siquiera como rutas opcionales: mantener lo seguro y documentar en el README cómo
+  verificar cada criterio de aceptación.
 
 ### Propuestas de la IA que acepté
 
@@ -65,6 +71,9 @@ La IA fue un par técnico, no un generador ciego. El orden fue deliberado:
   advertencias y filas pendientes. Lo acepté así.
 - **El `.env`.** La IA quería subirlo con valores de desarrollo; yo pedí valores ficticios. Quedó con
   valores ficticios que además funcionan en local, para que el evaluador no tenga que configurar nada.
+- **Recuperar la contraseña.** La IA propuso un comando para que soporte asignara una contraseña
+  nueva. Elegí recuperación completa por correo (enlace de un solo uso que vence en 30 minutos) y una
+  bandeja de prueba en Docker para que se pueda probar sin configurar nada.
 
 ### Propuestas de la IA que descarté
 
@@ -88,6 +97,10 @@ La IA cometió errores que se detectaron probando, no leyendo:
   advertencias cortados en la tabla; se vio en el navegador y se corrigió.
 - Dentro de Docker, las redirecciones de Next usaban el host interno del contenedor; se cambió a los
   headers `Host` y `X-Forwarded-*`.
+- En la autoevaluación encontró que un id fuera del rango de la base (`/products/99999999999`)
+  respondía 500; ahora responde 404 y tiene prueba.
+- Las imágenes y el CI usaban Node 20, que ya no tiene soporte; se pasaron a Node 22 LTS.
+- El valor de `MAIL_FROM` sin comillas rompía el `.env` al cargarlo desde la shell; se entrecomilló.
 
 ## Contenido de esta carpeta
 
@@ -99,4 +112,6 @@ ia/
   planes/02-requisitos-problematicos.md  requisitos inseguros o contradictorios y hallazgos del CSV
   planes/03-decisiones.md                mi decisión sobre cada punto
   planes/04-plan-de-desarrollo.md        plan técnico, fases y horarios
+  planes/05-autoevaluacion-y-mejoras.md  calificación con los criterios del PDF y plan de mejoras
+  conversaciones/extractos.md            fragmentos de las respuestas de la IA y qué hice con cada uno
 ```
